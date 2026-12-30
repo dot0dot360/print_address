@@ -104,6 +104,9 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 .msg.err{border-color:var(--red);color:#c25100;background:var(--panel)}
 @media (prefers-color-scheme: dark){.msg.err{color:#f59a52}}
 .msg.show{display:block}
+/* 完了のお知らせは小さい1行だけ */
+.msg.small{border:1px solid var(--sub);background:transparent;color:var(--sub);
+  font-size:13.5px;font-weight:700;padding:7px 12px;margin-top:10px}
 /* 列の対応表示 */
 .colmap{display:none;margin-top:14px;border:2px solid var(--line);background:var(--soft);padding:12px 14px}
 .colmap.show{display:block}
@@ -280,6 +283,10 @@ select.smallselect{background:var(--panel);border:1px solid var(--sub);border-ra
 .bigaction.export{background:var(--yellow);color:#141414}
 a.bigaction{text-decoration:none}
 .bigaction[hidden]{display:none!important}
+/* 一気に印刷とPDF書き出しは隣同士。狭い画面では縦に積む */
+.printrow{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.printrow .bigaction{margin-top:0;height:100%}
+@media(max-width:640px){.printrow{grid-template-columns:1fr}}
 .pdfnote{color:var(--sub);font-size:13.5px;font-weight:700;line-height:1.7;margin:8px 2px 0}
 details.enc{margin-top:6px}
 details.enc summary{font-size:13.5px;color:var(--sub);padding:8px 2px;min-height:40px}
@@ -290,9 +297,12 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
 #printArea{display:none}
 @page{size:100mm 148mm;margin:0}
 @media print{
-  body{background:#fff;padding:0}
-  nav.top,.wrap{display:none!important}
+  html,body{margin:0;background:#fff;padding:0}
+  nav.top,.wrap,.modal{display:none!important}
   #printArea{display:block}
+  /* 郵便番号の赤枠は実物のはがきにあるので刷らない。
+     枠の寸法は残すので、数字の位置は見本・PDFと同じ中心にそろう */
+  .sheet .postal .box{border-color:transparent}
   /* 見本と同じ cqw 寸法で刷る（シート幅100mmなので 1cqw = 1mm） */
   .sheet{width:100mm;height:148mm;position:relative;overflow:hidden;background:#fff;color:#141414;
     container-type:inline-size;
@@ -438,10 +448,12 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
   <section id="sec-print">
     <h2><span class="num">5</span>印刷・エクスポート</h2>
     <p class="lead">☑を付けた宛先が、はがきサイズ（100×148mm）で1件1ページ出ます。用紙は「はがき」、余白なし・100%が目安です。</p>
-    <button type="button" class="bigaction pdf" id="pdfBtn">☑ 0件をPDFで書き出す</button>
-    <p class="pdfnote">ダウンロードしたPDFを開いて印刷すれば、画面のヘッダーは入りません。</p>
+    <div class="printrow">
+      <button type="button" class="bigaction print" id="printBtn">☑ 0件を一気に印刷</button>
+      <button type="button" class="bigaction pdf" id="pdfBtn">☑ 0件をPDFで書き出す</button>
+    </div>
+    <p class="pdfnote">「一気に印刷」はブラウザの印刷画面が開きます（はがき面だけ・画面のヘッダーは入りません）。PDFは保存してから開いて印刷もできます。</p>
     <div class="msg" id="pdfMsg" role="status"></div>
-    <a class="bigaction export" id="pdfLink" hidden download>PDFを保存する</a>
     <button type="button" class="bigaction export export-btn" id="exportBtn">エクスポート（CSVで書き出す）<small>編集・追記した分も反映。元の列名・順序のまま（メモ・TELも消えません）</small></button>
     <details class="enc">
       <summary>エクスポートの文字コード（通常はそのまま）</summary>
@@ -489,7 +501,7 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
   </div><!-- /layout -->
 
   <footer>
-    2026-12-30版18（差出人の〒を無くして郵便番号の数字だけにしました。住所のハイフンは全角－等も含め見本とPDFで同じ短い縦棒に統一し、PDFで「一」のような横棒にならなくしました）
+    2026-12-30版19（「一気に印刷」ボタンを復活しました。ブラウザで直接開いた形では、☑した宛先のはがき面だけが100×148mm・1件1ページで連続印刷されます。郵便番号の赤枠は刷らず、差出人・郵便番号はPDFと同じ配置です。PDF書き出しは自動ダウンロードだけにしました）
     <div class="barcode" aria-hidden="true"></div>
   </footer>
 </div>
@@ -570,9 +582,9 @@ function normalizeSender(s){
   }
   return out;
 }
-var pdfWarned = false;      /* 宛名なし警告を一度出したか */
+var pdfWarned = false;      /* 宛名なし警告を一度出したか（PDF） */
+var printWarned = false;    /* 宛名なし警告を一度出したか（直接印刷） */
 var pdfBusy = false;
-var pdfObjectUrl = null;
 
 function save(){
   try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
@@ -1072,6 +1084,7 @@ function renderList(){
   document.getElementById("totalCount").textContent = state.recipients.length;
   document.getElementById("checkedCount").textContent = checked;
   if(!pdfBusy) document.getElementById("pdfBtn").textContent="☑ "+checked+"件をPDFで書き出す";
+  document.getElementById("printBtn").textContent="☑ "+checked+"件を一気に印刷";
   document.getElementById("tabListCount").textContent="（"+state.recipients.length+"件）";
 
   if(!state.recipients.length){
@@ -1138,7 +1151,7 @@ function editFormHTML(r){
   return h;
 }
 function refresh(){
-  pdfWarned=false;
+  pdfWarned=false; printWarned=false;
   document.getElementById("resetCount").textContent=state.recipients.length;
   renderList(); renderPreview(); save();
 }
@@ -1580,10 +1593,10 @@ function decodeBuffer(buf, mode){
   try{ return new TextDecoder("utf-8",{fatal:true}).decode(buf); }
   catch(e){ return new TextDecoder("shift_jis").decode(buf); }
 }
-function showMsg(id,text,isErr){
+function showMsg(id,text,isErr,small){
   var el=document.getElementById(id);
   el.textContent=text;
-  el.className="msg show"+(isErr?" err":"");
+  el.className="msg show"+(isErr?" err":"")+(small?" small":"");
 }
 function showColMap(res){
   /* どの列を何に割り当てたかを列名だけで表示。警告があれば true を返す */
@@ -2102,8 +2115,7 @@ document.getElementById("pdfBtn").addEventListener("click",function(){
   pdfWarned=false;
   pdfBusy=true;
   var btn=document.getElementById("pdfBtn");
-  var link=document.getElementById("pdfLink");
-  btn.disabled=true; link.hidden=true;
+  btn.disabled=true;
   var pxPerMm=300/25.4; /* 300dpi */
   var imgW=Math.round(100*pxPerMm), imgH=Math.round(148*pxPerMm);
   var jpegs=[];
@@ -2133,19 +2145,19 @@ document.getElementById("pdfBtn").addEventListener("click",function(){
         return;
       }
       var blob=new Blob(buildPdfParts(jpegs,imgW,imgH),{type:"application/pdf"});
-      if(pdfObjectUrl) URL.revokeObjectURL(pdfObjectUrl);
-      pdfObjectUrl=URL.createObjectURL(blob);
       var d=new Date();
       var ymd=d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2);
-      link.href=pdfObjectUrl;
-      link.download="宛名印刷_"+ymd+".pdf";
-      link.textContent="PDFを保存する（"+targets.length+"件・はがきサイズ）";
-      link.hidden=false;
+      /* 保存ボタンは置かず、自動ダウンロードだけにする
+         （GitHub Pages／ローカルHTMLではそのまま落ちる） */
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download="宛名印刷_"+ymd+".pdf";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},10000);
       pdfBusy=false; btn.disabled=false;
       btn.textContent="☑ "+targets.length+"件をPDFで書き出す";
-      showMsg("pdfMsg","PDFができました（"+targets.length+
-        "件・1件1ページ）。保存が始まらない場合は下の「PDFを保存する」をタップしてください。開いたら用紙「はがき」・100%で印刷です。");
-      link.click();
+      showMsg("pdfMsg","PDFを書き出しました（"+targets.length+"件）。",false,true);
     }).catch(function(err){
       pdfBusy=false; btn.disabled=false;
       btn.textContent="☑ "+targets.length+"件をPDFで書き出す";
@@ -2157,15 +2169,38 @@ document.getElementById("pdfBtn").addEventListener("click",function(){
   setTimeout(step,0);
 });
 
-/* ---------- ブラウザの印刷メニューから刷る場合 ----------
-   アプリ内では印刷ボタンが効かない環境があるため、ボタンは置かず
-   PDF書き出しを本線にする。ブラウザの印刷（Ctrl+P等）では、
-   ☑した宛先のはがき面だけが出るよう印刷直前にシートを作る */
-window.addEventListener("beforeprint",function(){
+/* ---------- 直接印刷（一気に印刷） ----------
+   GitHub Pages等でブラウザに直接開いた形では window.print() が効く。
+   印刷時は @media print で画面UIを隠し、#printArea のはがき面だけ
+   （100×148mm・1件1ページ・☑した全件連続）を出す。
+   配置は見本・PDFと共通の hagakiLayout 経由（hagakiHTML の forPrint）で、
+   郵便番号の赤枠は印刷CSSで消し、差出人・郵便番号はPDFと同じ位置。
+   ブラウザの印刷メニュー（Ctrl+P等）から刷る場合も同じシートを使う */
+function buildPrintSheets(){
   var targets=state.recipients.filter(function(r){return r.checked;});
   document.getElementById("printArea").innerHTML=targets.map(function(r){
     return '<div class="sheet">'+hagakiHTML(r,true)+'</div>';
   }).join("");
+  return targets;
+}
+window.addEventListener("beforeprint",buildPrintSheets);
+document.getElementById("printBtn").addEventListener("click",function(){
+  var targets=state.recipients.filter(function(r){return r.checked;});
+  if(!targets.length){
+    showMsg("pdfMsg","印刷対象にチェックが付いた宛先がありません。宛先一覧でチェックを付けてください。",true);
+    return;
+  }
+  var noName=targets.filter(function(r){return String(r.name||"").trim()==="";}).length;
+  if(noName&&!printWarned){
+    printWarned=true;
+    showMsg("pdfMsg","印刷対象のうち "+noName+" 件は宛名が空です。宛先一覧の赤い「（名前なし）」を確認してください。名前を入れずにこのまま印刷する場合は、もう一度ボタンを押してください（敬称だけは出ません）。",true);
+    showTab("list"); scrollToId("sec-tabs");
+    return;
+  }
+  printWarned=false;
+  buildPrintSheets();
+  showMsg("pdfMsg","印刷画面を開きます（"+targets.length+"件）。用紙「はがき」・余白なし・100%。",false,true);
+  window.print();
 });
 
 /* ---------- タブ（2 差出人／3 宛先一覧／＋ 新規で追記）と移動ボタン ---------- */
