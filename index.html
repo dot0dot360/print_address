@@ -1,0 +1,2211 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Muse: 年賀状の宛名印刷</title>
+<style>
+:root{
+  --bg:#f4f4f0; --panel:#ffffff; --ink:#141414; --sub:#5c5c55;
+  --line:#141414; --yellow:#ffd900; --red:#e85d04; --soft:#ecece4;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#161613; --panel:#22221e; --ink:#f2f2ea; --sub:#b9b9ac; --line:#f2f2ea; --soft:#2c2c26; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer}
+.wrap{max-width:1260px;margin:0 auto;padding:0 16px 64px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:0 34px;align-items:start}
+.maincol{min-width:0}
+aside.preview-col{position:sticky;top:76px;margin-top:44px;min-width:0}
+.preview-panel{background:var(--panel);border:3px solid var(--line);padding:16px;box-shadow:8px 8px 0 rgba(0,0,0,.18)}
+.preview-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.preview-head .pttl{font-size:22px;font-weight:900}
+.preview-head .pcount{font-weight:900;font-size:17px;font-variant-numeric:tabular-nums;
+  background:#141414;color:var(--yellow);padding:2px 12px;white-space:nowrap}
+.preview-name{font-weight:900;font-size:18px;margin-top:12px;line-height:1.5;word-break:break-all}
+.preview-name.missing{color:var(--red)}
+.preview-addr{color:var(--sub);font-size:14.5px;line-height:1.7;word-break:break-all}
+/* 左右ボタンと件数は見本の最上部に固定。宛名・住所の長さで上下しない */
+.preview-nav{display:flex;gap:8px;margin:0 0 12px}
+.preview-nav .btn.small{flex:1;min-height:48px}
+@media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr) 340px;gap:0 24px}}
+@media(max-width:720px){
+  .layout{display:flex;flex-direction:column}
+  .maincol{width:100%}
+  aside.preview-col{order:-1;width:100%;top:63px;z-index:40;margin-top:14px}
+  .preview-panel{display:grid;grid-template-columns:138px minmax(0,1fr);gap:4px 14px;padding:10px 12px}
+  .preview-head{grid-column:1/-1;margin-bottom:2px}
+  .preview-head .pttl{font-size:17px}
+  .preview-head .pcount{font-size:14px}
+  #previewHost{align-self:start}
+  .preview-side{min-width:0}
+  .preview-name{margin-top:0;font-size:16px}
+  .preview-ctl{justify-content:flex-start!important;margin:8px 0!important}
+  .preview-nav{grid-column:1/-1;margin:2px 0 4px}
+  body nav.top{padding:6px 6px;gap:5px;flex-wrap:nowrap}
+  body nav.top button{padding:6px 7px;font-size:13px;white-space:nowrap;min-width:0}
+  body nav.top button b{font-size:15px}
+  aside.preview-col{top:57px}
+  .preview-addr{display:none}
+  .preview-side .lead{display:none}
+  .preview-nav .btn{font-size:15px;padding:6px 4px;min-width:0}
+  .preview-ctl select{min-height:44px;padding:8px}
+  .preview-side .checkline{font-size:14px;padding:4px 2px;min-height:40px}
+}
+
+/* 上部移動ボタン */
+nav.top{position:sticky;top:0;z-index:50;background:var(--yellow);border-bottom:3px solid #141414;
+  padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+nav.top button{background:#fff;color:#141414;border:2px solid #141414;border-radius:999px;
+  padding:8px 14px;font-weight:800;font-size:15px;min-height:44px}
+nav.top button b{font-size:19px;margin-right:2px}
+nav.top button:active{background:#141414;color:var(--yellow)}
+
+.notice{margin:18px 0 0;background:var(--panel);border:3px solid var(--line);padding:16px 18px;
+  display:flex;gap:14px;align-items:flex-start}
+.notice .mark{flex:0 0 auto;width:44px;height:44px;border:3px solid var(--red);border-radius:50%;
+  color:var(--red);display:grid;place-items:center;font-weight:900;font-size:20px}
+.notice p{margin:0;line-height:1.75;font-size:16px}
+.notice strong{background:var(--yellow);color:#141414;padding:0 4px}
+
+section{margin-top:44px;scroll-margin-top:76px}
+h2{font-size:clamp(28px,6vw,44px);line-height:1.1;margin:0 0 6px;font-weight:900;letter-spacing:.01em}
+h2 .num{display:inline-block;background:#141414;color:var(--yellow);padding:0 .28em;margin-right:.35em;
+  font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme: dark){h2 .num{background:var(--yellow);color:#141414}}
+.lead{color:var(--sub);line-height:1.8;margin:0 0 16px;font-size:15.5px}
+.panel{background:var(--panel);border:2px solid var(--line);padding:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--yellow);color:#141414;border:2px solid #141414;border-radius:10px;
+  padding:10px 18px;font-weight:800;font-size:16px}
+.btn.plain{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.btn.dark{background:#141414;color:var(--yellow)}
+.btn.danger{background:var(--panel);color:var(--red);border-color:var(--red)}
+.btn.small{min-height:40px;padding:6px 14px;font-size:14.5px;border-radius:8px}
+label.f{display:block;font-size:13.5px;font-weight:700;color:var(--sub);margin:0 0 12px}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:5px;
+  background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:11px 12px;
+  font-size:17px;color:var(--ink);min-height:48px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+.checkline{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;
+  padding:10px 4px;cursor:pointer;min-height:44px}
+.checkline input{width:26px;height:26px;accent-color:#141414;flex:0 0 auto}
+.msg{margin-top:14px;padding:12px 14px;border:3px solid #141414;color:#141414;
+  font-weight:800;line-height:1.7;display:none;background:var(--yellow);white-space:pre-line}
+.msg.err{border-color:var(--red);color:#c25100;background:var(--panel)}
+@media (prefers-color-scheme: dark){.msg.err{color:#f59a52}}
+.msg.show{display:block}
+/* 列の対応表示 */
+.colmap{display:none;margin-top:14px;border:2px solid var(--line);background:var(--soft);padding:12px 14px}
+.colmap.show{display:block}
+.colmap .ttl{font-weight:900;font-size:15px;margin-bottom:8px}
+.colmap .chips{display:flex;flex-wrap:wrap;gap:6px}
+.colmap .chip{background:var(--panel);border:2px solid var(--line);border-radius:999px;
+  padding:3px 11px;font-size:13.5px;font-weight:700}
+.colmap .chip b{font-weight:900}
+.colmap .chip.warn{border-color:var(--red);color:var(--red)}
+.colmap .warnline{margin-top:10px;color:#c25100;font-weight:800;line-height:1.7;font-size:15px}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:800;padding:10px 2px;min-height:44px;font-size:15.5px}
+details .inner{line-height:1.85;font-size:15px;color:var(--sub)}
+details code{background:var(--soft);padding:1px 6px;border-radius:4px;color:var(--ink);font-size:14px}
+
+/* 宛先一覧 */
+.counts{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.counts .c{background:var(--panel);border:2px solid var(--line);padding:8px 16px;font-weight:800}
+.counts .c b{font-size:26px;font-variant-numeric:tabular-nums}
+.counts .c.hl{background:var(--yellow);color:#141414;border-color:#141414}
+.search{width:100%;background:var(--panel);border:2px solid var(--line);border-radius:8px;
+  padding:12px;font-size:17px;min-height:50px;margin-bottom:12px}
+.card{background:var(--panel);border:2px solid var(--line);padding:14px 16px;margin-bottom:12px}
+.card.off{opacity:.55}
+.card.sel{border:3px solid #141414;box-shadow:6px 6px 0 var(--yellow)}
+.card .selbadge{display:none;background:#141414;color:var(--yellow);font-weight:900;
+  font-size:12.5px;padding:2px 10px;border-radius:999px;margin-left:8px;vertical-align:2px}
+.card.sel .selbadge{display:inline-block}
+.card .head{display:flex;gap:12px;align-items:flex-start}
+.card .pick{display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 2px;min-height:44px;flex:0 0 auto}
+.card .pick input{width:28px;height:28px;accent-color:#141414}
+.card .pick span{font-size:12.5px;font-weight:800;color:var(--sub)}
+.card .who{flex:1;min-width:0}
+.card .name{font-size:21px;font-weight:900;line-height:1.35;word-break:break-all}
+.card .fam{font-size:15px;color:var(--sub);margin-top:2px}
+.card .addr{font-size:15.5px;line-height:1.7;margin-top:6px;word-break:break-all}
+.card .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.editform{margin-top:14px;border-top:2px dashed var(--sub);padding-top:14px;display:none}
+.editform.open{display:block}
+.famgrid{display:grid;grid-template-columns:1fr 110px;gap:0 12px}
+.empty{border:2px dashed var(--sub);padding:28px;text-align:center;color:var(--sub);line-height:1.8}
+.card .meta{font-size:13.5px;color:var(--sub);line-height:1.7;margin-top:4px;word-break:break-all}
+.panel.new{border:3px solid var(--line);box-shadow:6px 6px 0 var(--yellow);margin-bottom:18px}
+.panel.new h3{margin:0 0 4px;font-size:23px;font-weight:900}
+.panel.new .sub{color:var(--sub);line-height:1.75;margin:0 0 14px;font-size:15px}
+.exportbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:14px}
+.exportbar label.f{margin:0;flex:1 1 220px}
+.keepnote{border:3px solid #141414;color:#141414;font-weight:800;line-height:1.75;
+  padding:10px 14px;margin:0 0 14px;background:var(--yellow)}
+
+/* ハガキ見本 */
+.hagaki{container-type:inline-size;background:#fff;color:#141414;width:100%;aspect-ratio:100/148;margin:0 auto;
+  position:relative;border:2px solid #141414;box-shadow:8px 8px 0 rgba(0,0,0,.85);
+  font-family:"Hiragino Mincho ProN","YuMincho","Yu Mincho","Noto Serif JP",serif;overflow:hidden}
+/* 郵便番号の赤枠。寸法はJSの POSTAL_BOX と同じ数字で固定する
+   （flexで縮むとPDFの数字位置とずれるため flex:0 0 auto） */
+.postal{position:absolute;top:4.2%;right:5%;display:flex;gap:.95cqw}
+.postal .box{width:7.4cqw;flex:0 0 auto;aspect-ratio:5/7;border:.6cqw solid #d8232a;
+  display:flex;align-items:center;justify-content:center;
+  font-family:"Hiragino Kaku Gothic ProN",sans-serif;font-weight:700;font-size:5.4cqw;color:#141414}
+.postal .box:nth-child(3){margin-right:2.4cqw}
+.addr-v{position:absolute;top:15%;right:3.5%;width:22%;height:62%;writing-mode:vertical-rl;
+  font-size:5.2cqw;letter-spacing:.14em;line-height:1.55}
+/* 住所の数字のまとまり（十八・八一四三など）は列の途中で割らない。
+   列に入りきらなければ、まとまりごと次の列へ送る */
+.addr-v .numrun{display:inline-block;writing-mode:vertical-rl;white-space:nowrap}
+/* 宛名＋連名ブロックは、はがきの横中央に置く（住所は右側のまま）。
+   高さは上14%〜下70%で、敬称の下端が下から約1/3にそろう */
+.persons{position:absolute;top:14%;left:6%;right:6%;height:56%;
+  display:flex;flex-direction:row-reverse;justify-content:center;align-items:stretch}
+.person{position:relative;height:100%;flex:0 0 auto}
+.person .pname{position:absolute;top:0;left:50%;transform:translateX(-50%);
+  writing-mode:vertical-rl;white-space:nowrap;font-weight:700;letter-spacing:.18em}
+.person .pname .given{margin-inline-start:.35em}
+.person .keisho{position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  writing-mode:vertical-rl;white-space:nowrap;font-size:6.6cqw;letter-spacing:.18em;font-weight:700}
+/* 差出人は左下に固定。列は右から左へ（住所の列→名前1→名前2）。
+   住所は改行・自動列分けで列を増やし、文字サイズは固定で保つ */
+.sender{position:absolute;left:3%;bottom:12.4%;
+  display:flex;flex-direction:row-reverse;align-items:flex-end}
+.sender .scol{writing-mode:vertical-rl;white-space:nowrap;flex:0 0 auto;line-height:1}
+.sender .scol.addr{letter-spacing:.22em}
+.sender .scol.name{letter-spacing:.28em;font-weight:700}
+.sender .ph{color:#c4c4b8}
+.sender-postal{position:absolute;left:3.5%;bottom:7%;font-family:"Hiragino Kaku Gothic ProN",sans-serif;
+  font-size:3.7cqw;letter-spacing:.18em;white-space:nowrap}
+.sender-postal.ph{color:#c4c4b8}
+.keyhint{color:var(--sub);font-size:13px;font-weight:700;text-align:center;margin-top:8px;line-height:1.6}
+.preview-ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:12px 0}
+.preview-ctl select{background:var(--panel);border:2px solid var(--line);border-radius:8px;
+  padding:10px;font-size:16px;min-height:48px;width:100%}
+
+.pname.missing{color:var(--red);font-size:7cqw!important}
+.card .name.missing{color:var(--red)}
+
+/* 読み込み結果（大きく表示） */
+.loadresult{display:none;margin-top:14px;border:3px solid #141414;background:var(--yellow);color:#141414;padding:10px 16px}
+.loadresult.show{display:block}
+.loadresult.warn{border-color:var(--red);background:var(--panel);color:var(--ink)}
+.loadresult .big{font-size:clamp(20px,4vw,26px);font-weight:900;line-height:1.4}
+#loadDetails[hidden]{display:none}
+#loadDetails{margin-top:8px}
+#loadDetails summary{color:var(--sub);font-size:14px;padding:6px 2px;min-height:40px}
+#loadDetails .detailbody{color:var(--sub);font-size:14px;line-height:1.8;word-break:break-all}
+@media(max-width:720px){.tabbtn{font-size:15px;padding:13px 4px}.tabbtn b{margin-right:.15em}}
+.loadresult .big b{font-size:1.35em;font-variant-numeric:tabular-nums}
+.loadresult .sub{margin-top:6px;font-weight:800;font-size:17px;line-height:1.7}
+.loadresult .warnline{margin-top:10px;color:#c25100;font-weight:900;line-height:1.75;font-size:18px}
+.loadresult .headers{margin-top:12px;color:#4a4a42;font-size:13.5px;line-height:1.8;word-break:break-all}
+.replace-note{border:3px solid #141414;background:var(--yellow);color:#141414;
+  font-weight:900;line-height:1.7;padding:12px 14px;margin:0 0 14px;font-size:16.5px}
+.resetrow{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 16px;
+  border:2px dashed var(--red);padding:12px 14px}
+.resetrow .now{font-weight:800;line-height:1.6}
+.resetrow .now b{font-size:22px;font-variant-numeric:tabular-nums}
+.btn.big{font-size:17px;padding:12px 20px}
+
+/* 確認ダイアログ */
+.modal{display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);
+  align-items:center;justify-content:center;padding:20px}
+.modal.show{display:flex}
+.modal .box{background:var(--panel);color:var(--ink);border:3px solid var(--line);
+  max-width:440px;width:100%;padding:22px}
+.modal .box h3{margin:0 0 10px;font-size:22px;font-weight:900}
+.modal .box p{line-height:1.8;margin:0 0 18px}
+.modal .acts{display:flex;gap:10px;flex-wrap:wrap}
+.modal .acts .btn{flex:1}
+
+footer{margin-top:56px;border-top:3px solid var(--line);padding-top:16px;
+  color:var(--sub);font-size:14px;line-height:1.9}
+.barcode{height:34px;margin-top:10px;opacity:.8;
+  background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 5px,var(--ink) 5px 9px,transparent 9px 12px,var(--ink) 12px 13px,transparent 13px 18px)}
+
+
+/* ファイル選択（いちばん上・大きく） */
+.filepick{display:block;position:relative;background:var(--yellow);color:#141414;
+  border:4px solid #141414;border-radius:14px;padding:30px 18px 24px;text-align:center;
+  cursor:pointer;box-shadow:8px 8px 0 rgba(0,0,0,.85)}
+.filepick:active{transform:translate(3px,3px);box-shadow:5px 5px 0 rgba(0,0,0,.85)}
+.filepick input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:.01;cursor:pointer;color:transparent;font-size:0}
+.filepick input[type=file]::file-selector-button{display:none}
+.fp-big{display:block;font-size:clamp(34px,7vw,52px);font-weight:900;line-height:1.15;letter-spacing:.02em}
+.fp-sub{display:block;margin-top:8px;font-size:16px;font-weight:800}
+.fp-name{display:inline-block;margin-top:14px;background:#fff;color:#141414;border:2px solid #141414;
+  border-radius:999px;padding:5px 16px;font-size:14.5px;font-weight:800;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+/* おまけ程度の小さい操作 */
+.smallrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.tinybtn{background:transparent;border:1px solid var(--sub);color:var(--sub);border-radius:999px;
+  padding:4px 13px;font-size:13px;min-height:38px;font-weight:700}
+.tinybtn.danger{color:#c25100;border-color:#c25100}
+@media (prefers-color-scheme: dark){.tinybtn.danger{color:#f59a52;border-color:#f59a52}}
+label.tiny{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--sub)}
+select.smallselect{background:var(--panel);border:1px solid var(--sub);border-radius:8px;
+  padding:6px 8px;font-size:13.5px;min-height:38px;color:var(--ink)}
+.storagenote{color:var(--sub);font-size:13px;line-height:1.65;flex:1 1 260px}
+/* 2・3 タブ */
+.tabbar{display:flex;border:3px solid var(--line);background:var(--panel)}
+.tabbtn{flex:1;background:transparent;color:var(--ink);border:none;padding:15px 8px;
+  font-size:clamp(16px,3.4vw,20px);font-weight:900;min-height:56px}
+.tabbtn + .tabbtn{border-left:3px solid var(--line)}
+.tabbtn b{background:#141414;color:var(--yellow);padding:0 .32em;margin-right:.3em;font-variant-numeric:tabular-nums}
+.tabbtn.active{background:var(--yellow);color:#141414}
+.tabpanel{padding-top:18px}
+.tabpanel[hidden]{display:none}
+/* 最後の大きなボタン（印刷・エクスポート） */
+.bigaction{display:block;width:100%;border:3px solid #141414;border-radius:12px;
+  padding:22px 16px;font-size:clamp(23px,5vw,30px);font-weight:900;line-height:1.25;
+  box-shadow:6px 6px 0 rgba(0,0,0,.85);margin-top:16px;text-align:center}
+.bigaction:active{transform:translate(3px,3px);box-shadow:3px 3px 0 rgba(0,0,0,.85)}
+.bigaction small{display:block;margin-top:7px;font-size:14px;font-weight:800;line-height:1.6}
+.bigaction.print{background:#141414;color:var(--yellow)}
+.bigaction.pdf{background:#141414;color:var(--yellow)}
+.bigaction.export{background:var(--yellow);color:#141414}
+a.bigaction{text-decoration:none}
+.bigaction[hidden]{display:none!important}
+.pdfnote{color:var(--sub);font-size:13.5px;font-weight:700;line-height:1.7;margin:8px 2px 0}
+details.enc{margin-top:6px}
+details.enc summary{font-size:13.5px;color:var(--sub);padding:8px 2px;min-height:40px}
+details.enc select{background:var(--panel);border:1px solid var(--sub);border-radius:8px;
+  padding:8px;font-size:14.5px;min-height:42px;color:var(--ink)}
+
+/* 印刷 */
+#printArea{display:none}
+@page{size:100mm 148mm;margin:0}
+@media print{
+  body{background:#fff;padding:0}
+  nav.top,.wrap{display:none!important}
+  #printArea{display:block}
+  /* 見本と同じ cqw 寸法で刷る（シート幅100mmなので 1cqw = 1mm） */
+  .sheet{width:100mm;height:148mm;position:relative;overflow:hidden;background:#fff;color:#141414;
+    container-type:inline-size;
+    page-break-after:always;break-after:page;
+    font-family:"Hiragino Mincho ProN","YuMincho","Yu Mincho","Noto Serif JP",serif}
+  .sheet:last-child{page-break-after:auto;break-after:auto}
+}
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="移動">
+  <button type="button" data-go="sec-csv"><b>1</b> CSV</button>
+  <button type="button" data-go="sender"><b>2</b> 差出人</button>
+  <button type="button" data-go="list"><b>3</b> 宛先一覧</button>
+  <button type="button" data-go="new"><b>4</b> 追記</button>
+  <button type="button" data-go="sec-print"><b>5</b> 印刷</button>
+</nav>
+
+<div class="wrap">
+  <!-- 1 CSV -->
+  <section id="sec-csv" style="margin-top:22px">
+    <label class="filepick" for="csvFile">
+      <span class="fp-big">住所録CSVを選ぶ</span>
+      <span class="fp-sub">選んだら自動で取り込みます（今の宛先と置き換え）</span>
+      <span class="fp-name" id="fileName">まだ選んでいません</span>
+      <input type="file" id="csvFile" aria-label="住所録CSVを選ぶ" accept=".csv,.tsv,text/csv,text/tab-separated-values,text/plain">
+    </label>
+    <div class="msg" id="csvMsg" role="status"></div>
+    <div class="loadresult" id="loadResult" role="status" aria-label="読み込み結果"></div>
+    <details id="loadDetails" hidden>
+      <summary>読み込みの詳細（列の対応など）</summary>
+      <div class="detailbody" id="loadDetailBody"></div>
+      <div class="colmap" id="colMap" role="status" aria-label="列の対応"></div>
+    </details>
+    <div class="smallrow">
+      <button type="button" class="tinybtn" id="loadBtn">もう一度読み込む</button>
+      <button type="button" class="tinybtn" id="sampleCsvBtn">ダミーCSV</button>
+      <label class="tiny">文字コード
+        <select class="smallselect" id="encoding">
+          <option value="auto" selected>自動判定</option>
+          <option value="utf-8">UTF-8</option>
+          <option value="shift_jis">Shift_JIS</option>
+        </select>
+      </label>
+    </div>
+    <div class="smallrow">
+      <span class="storagenote">住所はこの端末の中だけに保存されます。閉じても消えません。</span>
+      <button type="button" class="tinybtn danger" id="resetRecipientsBtn">宛先と差出人を全部消す（今 <b id="resetCount">0</b> 件）</button>
+    </div>
+    <details>
+      <summary>対応している列名</summary>
+      <div class="inner">
+        <p>列の順番は自由です。<code>宛先</code>（<code>宛名</code>・<code>氏名</code>・<code>名前</code>でも可）／<code>敬称</code>／<code>家族1</code>〜<code>家族5</code>／<code>敬称家族1</code>〜<code>敬称家族5</code>／<code>郵便番号</code>／<code>住所1</code>／<code>住所2</code>／<code>チェック</code>（○の行だけ印刷対象。列がなければ全件対象）。グループ・フリガナ・TEL・FAX・mail・メモは印刷に使いませんが保持され、エクスポートで元の列のまま出ます。</p>
+      </div>
+    </details>
+  </section>
+
+  <div class="layout">
+  <div class="maincol">
+
+
+  <!-- 2・3 タブ -->
+  <section id="sec-tabs">
+    <div class="tabbar" role="tablist" aria-label="差出人と宛先一覧">
+      <button type="button" class="tabbtn" id="tabBtn-sender" data-tab="sender" role="tab" aria-selected="false"><b>2</b>郵便番号・差出人</button>
+      <button type="button" class="tabbtn active" id="tabBtn-list" data-tab="list" role="tab" aria-selected="true"><b>3</b>宛先一覧 <span id="tabListCount"></span></button>
+      <button type="button" class="tabbtn" id="tabBtn-new" data-tab="new" role="tab" aria-selected="false"><b>4</b>新規で追記</button>
+    </div>
+
+    <div class="tabpanel" id="sec-sender" hidden>
+      <p class="lead">左下に固定で入ります。住所は改行で列が増え、名前は2人分を左右に並べられます。</p>
+      <div class="panel">
+      <label class="f">差出人の郵便番号
+        <input type="text" id="sPostal" inputmode="numeric" placeholder="100-0001" autocomplete="off">
+      </label>
+      <label class="f">差出人の住所（改行で列が増えます）
+        <textarea id="sAddr" rows="3" placeholder="大阪府○○市○○町1-2-3&#10;見本マンション101号室" autocomplete="off"></textarea>
+      </label>
+      <div class="grid2">
+        <label class="f">差出人の名前1（右の列）
+          <input type="text" id="sName1" placeholder="山田 太郎" autocomplete="off">
+        </label>
+        <label class="f">差出人の名前2（左の列・もう一人）
+          <input type="text" id="sName2" placeholder="花子" autocomplete="off">
+        </label>
+      </div>
+    </div>
+  </div>
+
+    <div class="tabpanel" id="sec-new" hidden>
+    <p class="lead">読み込んだ宛先一覧とは別に、ここで書き込んで追記できます。</p>
+    <div class="panel new" id="newPanel">
+      <h3>新規で追記</h3>
+      <p class="sub">書き込んで「追記する」で一覧の最後に足されます。エクスポートにも入ります。</p>
+      <div class="grid2">
+        <label class="f">宛先<input type="text" id="nName" placeholder="山田 太郎" autocomplete="off"></label>
+        <label class="f">敬称<input type="text" id="nKeisho" value="様" autocomplete="off"></label>
+      </div>
+      <div id="newFam"></div>
+      <label class="f">郵便番号<input type="text" id="nPostal" inputmode="numeric" placeholder="000-0000" autocomplete="off"></label>
+      <label class="f">住所1<input type="text" id="nAddr1" placeholder="○○県○○市○○町1-2-3" autocomplete="off"></label>
+      <label class="f">住所2<input type="text" id="nAddr2" placeholder="見本マンション101号室" autocomplete="off"></label>
+      <details>
+        <summary>グループ・フリガナ・TEL・メモなど（元の列に入ります）</summary>
+        <div class="grid2" style="margin-top:10px">
+          <label class="f">グループ<input type="text" id="nGroup" autocomplete="off"></label>
+          <label class="f">フリガナ<input type="text" id="nFurigana" autocomplete="off"></label>
+          <label class="f">TEL1<input type="text" id="nTel1" inputmode="tel" autocomplete="off"></label>
+          <label class="f">TEL2<input type="text" id="nTel2" inputmode="tel" autocomplete="off"></label>
+          <label class="f">FAX<input type="text" id="nFax" inputmode="tel" autocomplete="off"></label>
+          <label class="f">mail<input type="text" id="nMail" inputmode="email" autocomplete="off"></label>
+          <label class="f">メモ1<input type="text" id="nMemo1" autocomplete="off"></label>
+          <label class="f">メモ2<input type="text" id="nMemo2" autocomplete="off"></label>
+        </div>
+      </details>
+      <label class="checkline"><input type="checkbox" id="nChecked" checked> 印刷対象にする</label>
+      <div class="row">
+        <button type="button" class="btn big" id="addNewBtn">＋ この宛先を追記する</button>
+        <button type="button" class="btn plain" id="clearNewBtn">入力を消す</button>
+      </div>
+      <div class="msg" id="newMsg" role="status"></div>
+    </div>
+  </div>
+
+    <div class="tabpanel" id="sec-list">
+    <p class="lead">☑を付けた宛先だけ印刷されます。カードをタップすると見本が切り替わります。</p>
+    <div class="counts">
+      <div class="c">宛先 <b id="totalCount">0</b> 件</div>
+      <div class="c hl">印刷対象 <b id="checkedCount">0</b> 件</div>
+    </div>
+    <input class="search" type="search" id="search" placeholder="名前・住所で絞り込み" aria-label="宛先を絞り込み">
+    <div class="row" style="margin-bottom:14px">
+      <button type="button" class="btn plain small" id="allOnBtn">全件チェック</button>
+      <button type="button" class="btn plain small" id="allOffBtn">全件はずす</button>
+      <button type="button" class="btn small" id="addBtn">＋ 新規で追記</button>
+    </div>
+    <div id="list"></div>
+  </div>
+  </section>
+
+  <!-- 4 印刷・エクスポート -->
+  <section id="sec-print">
+    <h2><span class="num">5</span>印刷・エクスポート</h2>
+    <p class="lead">☑を付けた宛先が、はがきサイズ（100×148mm）で1件1ページ出ます。用紙は「はがき」、余白なし・100%が目安です。</p>
+    <button type="button" class="bigaction pdf" id="pdfBtn">☑ 0件をPDFで書き出す</button>
+    <p class="pdfnote">ダウンロードしたPDFを開いて印刷すれば、画面のヘッダーは入りません。</p>
+    <div class="msg" id="pdfMsg" role="status"></div>
+    <a class="bigaction export" id="pdfLink" hidden download>PDFを保存する</a>
+    <button type="button" class="bigaction export export-btn" id="exportBtn">エクスポート（CSVで書き出す）<small>編集・追記した分も反映。元の列名・順序のまま（メモ・TELも消えません）</small></button>
+    <details class="enc">
+      <summary>エクスポートの文字コード（通常はそのまま）</summary>
+      <select class="export-encoding" id="exportEncoding">
+        <option value="shift_jis" selected>Shift_JIS（元の住所録と同じ）</option>
+        <option value="utf-8">UTF-8（BOM付き）</option>
+      </select>
+    </details>
+    <div class="msg" id="exportMsg" role="status"></div>
+  </section>
+
+  </div><!-- /maincol -->
+
+  <!-- 常時表示のはがき見本（右横固定） -->
+  <aside class="preview-col" id="sec-preview" aria-label="はがき見本">
+    <div class="preview-panel">
+      <div class="preview-head">
+        <span class="pttl">はがき見本</span>
+        <span class="pcount" id="previewCounter">0 / 0</span>
+      </div>
+      <div class="preview-nav">
+        <button type="button" class="btn plain small" id="prevBtn">← 前の宛先</button>
+        <button type="button" class="btn plain small" id="nextBtn">次の宛先 →</button>
+      </div>
+      <div id="previewHost"></div>
+      <div class="preview-side">
+        <div class="preview-name" id="previewName"></div>
+        <div class="preview-addr" id="previewAddr"></div>
+        <div class="keyhint">数字キー 1ファイル選択／2差出人／3宛先一覧／4新規で追記<br>←→↑↓キーで宛先を切り替え</div>
+        <div class="preview-ctl">
+          <select id="previewSelect" aria-label="見本に出す宛先"></select>
+        </div>
+        <div class="preview-ctl">
+          <button type="button" class="btn small" id="toggleCheckBtn">印刷チェックを外す</button>
+        </div>
+        <div class="preview-ctl">
+          <label class="checkline"><input type="checkbox" id="kanjiToggle" checked> 住所の数字を漢数字で表示</label>
+        </div>
+        <div class="preview-ctl">
+          <button type="button" class="btn plain small" id="resetPreviewBtn">見本リセット</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+  </div><!-- /layout -->
+
+  <footer>
+    2026-12-30版18（差出人の〒を無くして郵便番号の数字だけにしました。住所のハイフンは全角－等も含め見本とPDFで同じ短い縦棒に統一し、PDFで「一」のような横棒にならなくしました）
+    <div class="barcode" aria-hidden="true"></div>
+  </footer>
+</div>
+
+<div class="modal" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+  <div class="box">
+    <h3 id="resetModalTitle">宛先と差出人を全部消しますか？</h3>
+    <p id="resetModalText">この端末に保存された宛先と差出人を全部消します。消した内容は元に戻せません（CSVを読み直せば宛先は取り込み直せます）。</p>
+    <div class="acts">
+      <button type="button" class="btn danger big" id="confirmResetBtn">全部消す</button>
+      <button type="button" class="btn plain big" id="cancelResetBtn">やめる</button>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" aria-hidden="true"></div>
+
+<script>
+"use strict";
+var LS_KEY = "nengajo-atena-20261230";
+
+var dummy = {
+  name:"山田 太郎", keisho:"様",
+  family:[{name:"花子",keisho:"様"},{name:"一郎",keisho:"様"}],
+  postal:"000-0000", addr1:"○○県○○市○○町1-2-3", addr2:"見本マンション101号室",
+  checked:true, raw:null,
+  extra:{group:"見本",furigana:"ヤマダ タロウ",tel1:"",tel2:"",fax:"",mail:"",memo1:"",memo2:""}
+};
+/* 元CSVの全列（グループ・フリガナ・TEL・FAX・mail・メモ等）を保持するための定義 */
+var EXTRA_DEFS=[
+  {key:"group",label:"グループ"},{key:"furigana",label:"フリガナ"},
+  {key:"tel1",label:"TEL1"},{key:"tel2",label:"TEL2"},
+  {key:"fax",label:"FAX"},{key:"mail",label:"mail"},
+  {key:"memo1",label:"メモ1"},{key:"memo2",label:"メモ2"}
+];
+var CANONICAL_HEADER=["グループ","宛先","フリガナ","敬称",
+  "家族1","敬称家族1","家族2","敬称家族2","家族3","敬称家族3",
+  "家族4","敬称家族4","家族5","敬称家族5",
+  "郵便番号","住所1","住所2","TEL1","TEL2","FAX","mail","メモ1","メモ2","チェック"];
+function emptyExtra(){
+  var o={}; EXTRA_DEFS.forEach(function(d){o[d.key]="";}); return o;
+}
+function normalizeRecipient(r){
+  r=r||{};
+  var extra=emptyExtra();
+  if(r.extra) EXTRA_DEFS.forEach(function(d){
+    if(r.extra[d.key]!=null) extra[d.key]=String(r.extra[d.key]);
+  });
+  return {
+    name:String(r.name||""), keisho:String(r.keisho||"様"),
+    family:Array.isArray(r.family)?r.family.map(function(f){
+      return {name:String((f&&f.name)||""),keisho:String((f&&f.keisho)||"様")};
+    }):[],
+    postal:String(r.postal||""), addr1:String(r.addr1||""), addr2:String(r.addr2||""),
+    checked:r.checked!==false,
+    raw:Array.isArray(r.raw)?r.raw.map(function(c){return String(c==null?"":c);}):null,
+    extra:extra
+  };
+}
+
+var state = { recipients:[], sender:{postal:"",addr:"",name1:"",name2:""}, kanji:true, preview:0,
+              sourceHeader:null, sourceMap:null, sourcePreamble:[] };
+function normalizeSender(s){
+  /* 旧版の単一「名前」欄から、両親2人分の名前1・名前2へ移行する */
+  s=s||{};
+  var out={postal:String(s.postal||""),addr:String(s.addr||""),
+           name1:String(s.name1||""),name2:String(s.name2||"")};
+  if(!out.name1 && !out.name2 && s.name){
+    var raw=String(s.name).trim();
+    var pair=raw.split(/[\n、・]+/).map(function(t){return t.trim();}).filter(Boolean);
+    if(pair.length>=2){ out.name1=pair[0]; out.name2=pair.slice(1).join(" "); }
+    else{
+      var tok=raw.split(/[\s　]+/).filter(Boolean);
+      if(tok.length>=4){ out.name1=tok[0]+" "+tok[1]; out.name2=tok.slice(2).join(" "); }
+      else if(tok.length===3){ out.name1=tok[0]+" "+tok[1]; out.name2=tok[2]; }
+      else out.name1=raw;
+    }
+  }
+  return out;
+}
+var pdfWarned = false;      /* 宛名なし警告を一度出したか */
+var pdfBusy = false;
+var pdfObjectUrl = null;
+
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      var s = JSON.parse(raw);
+      if(s && Array.isArray(s.recipients)){
+        state.recipients = s.recipients.map(normalizeRecipient);
+        state.sender = normalizeSender(s.sender);
+        state.kanji = s.kanji !== false;
+        state.preview = s.preview || 0;
+        state.sourceHeader = Array.isArray(s.sourceHeader)&&s.sourceHeader.length
+          ? s.sourceHeader.map(function(h){return String(h==null?"":h);}) : null;
+        state.sourceMap = (s.sourceMap && typeof s.sourceMap==="object") ? s.sourceMap : null;
+        state.sourcePreamble = Array.isArray(s.sourcePreamble)
+          ? s.sourcePreamble.map(function(row){
+              return Array.isArray(row)?row.map(function(c){return String(c==null?"":c);}):[];
+            }) : [];
+        return;
+      }
+    }
+  }catch(e){}
+  state.recipients = [JSON.parse(JSON.stringify(dummy))];
+}
+
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function digitsOf(postal){
+  var d = String(postal||"").replace(/[^0-9]/g,"");
+  while(d.length<7) d += " ";
+  return d.slice(0,7).split("");
+}
+var KANJI = {"0":"〇","1":"一","2":"二","3":"三","4":"四","5":"五","6":"六","7":"七","8":"八","9":"九",
+  "０":"〇","１":"一","２":"二","３":"三","４":"四","５":"五","６":"六","７":"七","８":"八","９":"九"};
+function toKanji(s){
+  /* 住所のハイフン類（全角－・マイナス−・ダッシュ類）は半角-に統一する。
+     全角－のままだと、見本（縦書き）では縦棒になるのにPDFのキャンバスでは
+     横棒のまま描かれて「一」のように見え、見本と食い違うため。
+     半角-なら見本もPDFも同じ短い縦棒になる（宛先・差出人とも）。
+     元の住所に入っている「ノ」はそのまま「ノ」で出す */
+  var t=String(s||"").replace(/[‐‑‒–—―−－]/g,"-");
+  if(!state.kanji) return t;
+  /* 数字だけ漢数字にする */
+  return t.replace(/[0-9０-９]/g,function(c){return KANJI[c];});
+}
+function famList(r){
+  return (r.family||[]).filter(function(f){return f && String(f.name||"").trim()!=="";});
+}
+
+/* ---------- ハガキ描画 ----------
+   寸法はすべて cqw（はがき幅=100）。見本も印刷（幅100mm）も同じ比率で出る。
+   宛名＋連名ブロックは横中央。連名は苗字の下＝名前の隣から始まる。
+   長い宛名は敬称（下から約1/3に固定）に重ならないよう自動で縮小する。 */
+function charLen(s){ return Array.from(String(s||"")).length; }
+function splitMainName(name, hasFamily){
+  /* 「山田 太郎」→ 苗字「山田」＋名前「太郎」。空白がなければ全体が1列で、
+     連名の開始位置だけ苗字2文字分（3文字以下は1文字分）とみなす */
+  var raw=String(name||"").trim();
+  var parts=raw.split(/[\s　]+/).filter(Boolean);
+  if(parts.length>=2)
+    return {surname:parts[0], given:parts.slice(1).join(""), surnameLen:charLen(parts[0])};
+  var len=charLen(raw);
+  return {surname:"", given:raw,
+          surnameLen: hasFamily ? (len>=4?2:Math.max(0,len-1)) : 0};
+}
+/* 住所の数字はひとまとまりとして扱い、列の途中で割らない。
+   漢数字（十八・八一四三・一〇一）も元の数字も対象で、
+   ノ・ー・丁目・番・号の前後では割れてよい（数字同士の間だけ割らない） */
+function isNumChar(c){
+  return /[0-9０-９一二三四五六七八九〇十百千]/.test(c);
+}
+function addrTokens(line){
+  /* 数字の並びは1トークン、それ以外は1文字ずつ */
+  var tokens=[], cur="";
+  Array.from(String(line||"")).forEach(function(c){
+    if(isNumChar(c)){ cur+=c; return; }
+    if(cur){ tokens.push(cur); cur=""; }
+    tokens.push(c);
+  });
+  if(cur) tokens.push(cur);
+  return tokens;
+}
+function addrHTML(line){
+  /* 2文字以上の数字のまとまりを割れない箱に入れる（1文字はそのまま） */
+  return addrTokens(line).map(function(t){
+    return (charLen(t)>1 && isNumChar(Array.from(t)[0]))
+      ? '<span class="numrun">'+esc(t)+'</span>' : esc(t);
+  }).join("");
+}
+function addrColsNeeded(line, perCol){
+  /* 数字のまとまりを次の列へ送る分まで見込んだ列数。
+     まとまり自体が1列の高さを超える場合は -1（文字を小さくする） */
+  var cols=1, used=0;
+  var tokens=addrTokens(line);
+  for(var i=0;i<tokens.length;i++){
+    var len=charLen(tokens[i]);
+    if(len>perCol) return -1;
+    if(used>0 && used+len>perCol){ cols++; used=len; }
+    else used+=len;
+  }
+  return cols;
+}
+function splitSenderAddrCols(line, maxPerCol){
+  /* 差出人住所の自動列分け。列の長さをそろえつつ、
+     数字のまとまりの途中では割らない（前か後ろで割る） */
+  var tokens=addrTokens(line);
+  var total=tokens.reduce(function(a,t){return a+charLen(t);},0);
+  if(!total) return [];
+  var maxToken=Math.max.apply(null,tokens.map(charLen));
+  var nCols=Math.max(1,Math.ceil(total/maxPerCol));
+  var cols=[];
+  for(var attempt=0; attempt<4; attempt++){
+    cols=[];
+    var idx=0, remaining=total;
+    for(var ci=0; ci<nCols && idx<tokens.length; ci++){
+      if(ci===nCols-1){
+        cols.push(tokens.slice(idx).join(""));
+        idx=tokens.length;
+        break;
+      }
+      var target=Math.ceil(remaining/(nCols-ci));
+      var col="", colLen=0;
+      while(idx<tokens.length && colLen<target){
+        var t=tokens[idx], len=charLen(t);
+        if(colLen>0 && colLen+len>target){
+          /* 数字のまとまりは割らない。列の目標に近い方で割る
+             （同点なら、まとまりごと次の列へ送る） */
+          if(colLen+len-target < target-colLen){
+            col+=t; colLen+=len; idx++;
+          }
+          break;
+        }
+        col+=t; colLen+=len; idx++;
+      }
+      if(!col && idx<tokens.length){ /* 長いまとまりが先頭の場合 */
+        col=tokens[idx]; colLen=charLen(col); idx++;
+      }
+      cols.push(col);
+      remaining-=colLen;
+    }
+    var longest=Math.max.apply(null,cols.map(charLen));
+    /* 列が長すぎる場合だけ列を増やす（長い数字自体は増やしても縮まない） */
+    if(longest<=maxPerCol+2 || longest<=maxToken) break;
+    nCols++;
+  }
+  return cols;
+}
+function addrFontSize(lines){
+  /* 住所が右側の幅（約20cqw）に収まるまで段階的に縮小。
+     数字のまとまりを次の列へ送って列が増える分も見込むので、
+     増えた列が宛名側へはみ出さない */
+  var addrH=91.8; /* 高さ62% × 148 */
+  for(var f=5.2; f>3.6; f-=0.2){
+    var perCol=Math.max(1,Math.floor(addrH/(f*1.14)));
+    var cols=0, fits=true;
+    lines.forEach(function(t){
+      var n=addrColsNeeded(t,perCol);
+      if(n<0) fits=false; else cols+=n;
+    });
+    if(fits && cols*f*1.55<=20.5) return Math.round(f*10)/10;
+  }
+  return 3.6;
+}
+
+/* ---------- 配置計算（見本・印刷・PDFで共通） ----------
+   単位は cqw（はがき幅=100）＝実寸mm。見本のHTMLも印刷もPDFのキャンバスも
+   この hagakiLayout の結果だけを使って描く。郵便番号・差出人・住所・
+   宛名・連名は全部ここで決まるので、片方だけ落とす食い違いが起きない。
+   宛名＋連名ブロックは横中央。連名は苗字の下＝名前の隣から始まる。
+   長い宛名は敬称（下から約1/3に固定）に重ならないよう自動で縮小する。 */
+var POSTAL_BOX = {w:7.4, gap:0.95, extra:2.4, right:95, top:148*0.042, font:5.4};
+function hagakiLayout(r, forPrint){
+  /* 郵便番号: 見本の赤枠（.postal .box）と同じ位置・大きさ。
+     印刷・PDFでは枠を刷らず（実物にあるため）、数字だけを枠の中心に置く */
+  var boxH = POSTAL_BOX.w*7/5;
+  var totalP = 7*POSTAL_BOX.w + 6*POSTAL_BOX.gap + POSTAL_BOX.extra;
+  var px = POSTAL_BOX.right - totalP;
+  var postalDigits = digitsOf(r.postal).map(function(d,i){
+    var cx = px + POSTAL_BOX.w/2;
+    px += POSTAL_BOX.w + POSTAL_BOX.gap + (i===2 ? POSTAL_BOX.extra : 0);
+    return {d:d.trim(), cx:cx, cy:POSTAL_BOX.top+boxH/2, font:POSTAL_BOX.font};
+  });
+
+  /* 住所（右側・縦書き。列は右から左へ、数字のまとまりは割らない） */
+  var addrLines = [r.addr1,r.addr2]
+    .filter(function(a){return String(a||"").trim()!=="";})
+    .map(function(a){return toKanji(a);});
+  var addrFont = addrFontSize(addrLines);
+  var addrPerCol = Math.max(1, Math.floor(91.8/(addrFont*1.14)));
+  var addrCols = [];
+  addrLines.forEach(function(line){
+    var tokens=addrTokens(line), col="", used=0;
+    var flush=function(){
+      if(!col) return;
+      addrCols.push({text:col,
+        cx:96.5-(addrCols.length+0.5)*addrFont*1.55, top:148*0.15,
+        font:addrFont, ls:0.14});
+      col=""; used=0;
+    };
+    tokens.forEach(function(tok){
+      var len=charLen(tok);
+      if(used>0 && used+len>addrPerCol) flush();
+      col+=tok; used+=len;
+    });
+    flush();
+  });
+  /* 住所の列が占める左端（cqw）。宛名ブロックはここより右へ出さない */
+  var addrLeft = 96.5 - addrCols.length*addrFont*1.55;
+
+  /* 差出人: 左下に固定。住所は改行ごとに列を分け、改行がなくても
+     1列16文字を超えたら自動で列を分ける。文字サイズは固定（3.8cqw）で
+     1列に詰め込まない。名前は両親2人分を左右2列に並べる。
+     実データの幅・高さ（cqw）も返し、宛名ブロックが重ならないよう
+     宛名側の配置計算に使う。未入力の薄い見本は、差出人が全くの
+     空のときだけ出す（部分入力時に見本の列で配置がずれないように） */
+  var s = state.sender;
+  var sPostalRaw = String(s.postal||"").trim();
+  var S_ADDR_FONT = 3.8, S_NAME_FONT = 5.5, S_MAX_PER_COL = 16;
+  var sAddrCols = [];
+  String(s.addr||"").split(/\r\n|\r|\n/).forEach(function(line){
+    line = line.trim();
+    if(!line) return;
+    splitSenderAddrCols(toKanji(line), S_MAX_PER_COL).forEach(function(text){
+      sAddrCols.push({text:text, kind:"addr", ph:false});
+    });
+  });
+  var sNameCols = [s.name1,s.name2]
+    .map(function(n){return String(n||"").trim();})
+    .filter(Boolean)
+    .map(function(n){return {text:n, kind:"name", ph:false};});
+  var senderRealCount = sAddrCols.length + sNameCols.length;
+  if(!senderRealCount && !forPrint){
+    sAddrCols.push({text:"差出人住所", kind:"addr", ph:true});
+    sNameCols.push({text:"差出人名前", kind:"name", ph:true});
+  }
+  var senderCols = sAddrCols.concat(sNameCols);
+  var sender = {cols:[], gap:0, groupGap:0, firstNameIdx:sAddrCols.length,
+                realW:0, realH:0, postal:null};
+  if(senderCols.length){
+    var nameFont = S_NAME_FONT;
+    sNameCols.forEach(function(c){
+      nameFont = Math.min(nameFont, 72/(Math.max(1,charLen(c.text))*1.28));
+    });
+    nameFont = Math.max(3.4, nameFont);
+    /* 列間を広く取る。住所と名前の間はさらに一段広くする */
+    var gapS = senderCols.length<=4 ? 2.6 : (senderCols.length===5 ? 2.2 : 1.9);
+    var groupGap = (sAddrCols.length && sNameCols.length) ? 1.5 : 0;
+    var totalSenderW = sAddrCols.length*S_ADDR_FONT + sNameCols.length*nameFont
+      + Math.max(0,senderCols.length-1)*gapS + groupGap;
+    /* 左下の範囲（幅30cqw）に収める。列が多い場合は全体を縮める */
+    var scaleS = totalSenderW>30 ? Math.max(0.65, 30/totalSenderW) : 1;
+    sender.gap = gapS*scaleS;
+    sender.groupGap = groupGap*scaleS;
+    if(senderRealCount) sender.realW = totalSenderW*scaleS;
+    var senderBottom = 148 - 148*0.124; /* CSS .sender bottom:12.4% */
+    var rightEdge = 3 + totalSenderW*scaleS; /* CSS .sender left:3% */
+    sender.cols = senderCols.map(function(c,idx){
+      var f = (c.kind==="name" ? nameFont : S_ADDR_FONT)*scaleS;
+      var ls = c.kind==="name" ? 0.28 : 0.22;
+      var h = charLen(c.text)*f*(1+ls);
+      if(senderRealCount) sender.realH = Math.max(sender.realH, h);
+      if(idx===sAddrCols.length && groupGap) rightEdge -= groupGap*scaleS;
+      var col = {text:c.text, kind:c.kind, ph:c.ph, font:f, ls:ls,
+                 cx:rightEdge-f/2, top:senderBottom-h, bold:c.kind==="name"};
+      rightEdge -= f + gapS*scaleS;
+      return col;
+    });
+  }
+  if(sPostalRaw){
+    /* 差出人の〒は付けない。入力に〒があっても落として、郵便番号の数字だけ出す
+       （見本・印刷・PDFとも同じ配置結果を使うので全部から消える） */
+    sender.postal = {text:sPostalRaw.replace(/^〒[\s　]*/,""),
+      x:3.5, baselineY:148-148*0.07-0.8, font:3.7, ls:0.18, ph:false};
+  }else if(!forPrint){
+    sender.postal = {text:"---‐----", x:3.5, baselineY:148-148*0.07-0.8,
+      font:3.7, ls:0.18, ph:true};
+  }
+
+  /* 宛名＋連名＋敬称 */
+  var hasName = String(r.name||"").trim()!=="";
+  var fam = famList(r);
+  var main = splitMainName(r.name, fam.length>0);
+  var mainLen = Math.max(1, charLen(main.surname)+charLen(main.given));
+  var mainKeisho = String(r.keisho||"様");
+  var personsTop = 20.7; /* top:14% × 148 */
+  var personsH = 82.9;   /* 高さ56% × 148。敬称の下端は下から約1/3 */
+  var personsBottom = personsTop + personsH;
+
+  /* 宛名と連名（名前だけの方）は常に同じ文字サイズ。
+     敬称（下から約1/3に固定）と重ならない高さに収め、
+     連名が長い・多い場合は宛名と連名を一緒に縮小する */
+  var spacing = mainLen>7 ? 0.08 : 0.18;
+  var keishoFont = 6.6, mainFont = 11.5;
+  var maxRenLen = fam.length
+    ? Math.max.apply(null, fam.map(function(f){return charLen(f.name);})) : 0;
+  var maxRenKeishoLen = fam.length
+    ? Math.max.apply(null, fam.map(function(f){return charLen(f.keisho||"様");})) : 0;
+  /* 苗字部分の高さ係数（苗字の下端＝連名の開始位置） */
+  var surnameCoef = main.surnameLen>0
+    ? main.surnameLen*(1+spacing) + (main.surname?0.35:0) : 0;
+  for(var it=0; it<3; it++){
+    var avail = personsH - charLen(mainKeisho)*keishoFont*1.18 - 3.5;
+    mainFont = Math.min(11.5,
+      avail/(mainLen*(1+spacing) + (main.surname?0.35:0)));
+    if(fam.length){
+      var renAvail = personsH - maxRenKeishoLen*keishoFont*1.18 - 3.5;
+      mainFont = Math.min(mainFont,
+        renAvail/(surnameCoef + Math.max(1,maxRenLen)*(1+spacing)));
+    }
+    keishoFont = Math.max(4.6, Math.min(6.6, mainFont*0.62));
+  }
+  mainFont = Math.max(3.2, mainFont);
+  var renFont = mainFont; /* 連名も宛名と同じサイズ */
+  var surnameH = surnameCoef*mainFont;
+
+  /* 横幅と配置: 宛名＋連名＋敬称の列全体（皆々様のような敬称列も
+     連名の列として含む）が、左下の差出人と右の住所に重ならない範囲に
+     収める。差出人の上端が宛名ブロックの下端（敬称）より上にある場合
+     だけ、差出人の右端＋余白を左の境界にする。収まらなければ
+     文字サイズ・列間を縮小し、位置は中央から最小限だけずらす */
+  var gap = fam.length>=4 ? 2.2 : 3.2;
+  var totalW = mainFont*1.25 + fam.length*(renFont*1.25) + fam.length*gap;
+  var senderTop = 148 - 18.4 - sender.realH; /* bottom:12.4% × 148 */
+  var leftBound = (sender.realW>0 && senderTop < personsTop+personsH-1)
+    ? 3 + sender.realW + 2.5 : 6;
+  var rightBound = addrLines.length ? addrLeft - 2 : 94;
+  if(rightBound < leftBound+18) rightBound = leftBound+18;
+  var maxW = Math.min(60, rightBound-leftBound);
+  if(totalW>maxW){
+    var scale = maxW/totalW;
+    mainFont*=scale; renFont*=scale; gap*=scale;
+    keishoFont=Math.max(4.2, keishoFont*scale);
+    surnameH = main.surnameLen>0
+      ? main.surnameLen*mainFont*(1+spacing) + (main.surname?mainFont*0.35:0) : 0;
+    totalW = maxW;
+  }
+  var personsLeft = Math.max(leftBound,
+    Math.min(50-totalW/2, rightBound-totalW));
+  var givenLenEff = main.surname ? charLen(main.given)
+    : Math.max(1, mainLen - main.surnameLen);
+
+  var personCols = [];
+  var colRight = personsLeft + totalW;
+  var addCol = function(col){
+    col.cx = colRight - col.width/2;
+    colRight -= col.width + gap;
+    personCols.push(col);
+  };
+  var mainSegments = [];
+  if(hasName){
+    if(main.surname){
+      mainSegments.push({text:main.surname, top:personsTop,
+        font:mainFont, ls:spacing});
+      mainSegments.push({text:main.given,
+        top:personsTop + charLen(main.surname)*mainFont*(1+spacing)
+          + mainFont*0.35,
+        font:mainFont, ls:spacing});
+    }else{
+      mainSegments.push({text:main.given, top:personsTop,
+        font:mainFont, ls:spacing});
+    }
+  }
+  addCol({kind:"main", width:mainFont*1.25, segments:mainSegments,
+    keisho:(hasName||!forPrint) ? mainKeisho : null,
+    keishoTop:personsBottom - charLen(mainKeisho)*keishoFont*1.18});
+  fam.forEach(function(f){
+    /* 連名は苗字の隣ではなく、名前の隣（苗字の下）から始まる。
+       文字サイズは宛名と同じで、短い連名は字間を広げて名前の高さにそろえる */
+    var renSpacing = spacing;
+    if(charLen(f.name)<givenLenEff){
+      var givenH = givenLenEff*mainFont*(1+spacing);
+      renSpacing = Math.min(0.9, Math.max(spacing,
+        givenH/(charLen(f.name)*renFont)-1));
+    }
+    addCol({kind:"ren", width:renFont*1.25, name:f.name,
+      renSpacing:renSpacing,
+      segments:[{text:f.name, top:personsTop+surnameH,
+        font:renFont, ls:renSpacing}],
+      keisho:f.keisho||"様",
+      keishoTop:personsBottom - charLen(f.keisho||"様")*keishoFont*1.18});
+  });
+
+  return {
+    postalDigits:postalDigits,
+    addrLines:addrLines, addrFont:addrFont, addrCols:addrCols,
+    sender:sender,
+    persons:{left:personsLeft, totalW:totalW, gap:gap, top:personsTop,
+      bottom:personsBottom, cols:personCols, hasName:hasName, main:main,
+      mainFont:mainFont, renFont:renFont, keishoFont:keishoFont,
+      spacing:spacing, surnameH:surnameH}
+  };
+}
+function hagakiHTML(r, forPrint){
+  /* 見本・印刷用HTML。配置の数字は hagakiLayout から取る（PDFと共通） */
+  var L = hagakiLayout(r, forPrint);
+  var r2=function(v){return Math.round(v*100)/100;};
+  var boxes = L.postalDigits.map(function(p){
+    return '<div class="box">'+esc(p.d)+'</div>';
+  }).join("");
+  var addr = L.addrLines.map(function(a){return addrHTML(a);}).join("<br>");
+  var P = L.persons;
+  var keishoStyle=' style="font-size:'+r2(P.keishoFont)+'cqw"';
+  var persons = P.cols.map(function(col){
+    var nameHTML;
+    if(col.kind==="main"){
+      /* 見本では宛名なしを赤く示す。印刷では「様」だけを刷らない */
+      if(!P.hasName){
+        nameHTML = forPrint ? '<div class="pname"></div>'
+          : '<div class="pname missing" style="font-size:7cqw">（名前なし）</div>';
+      }else if(P.main.surname){
+        nameHTML = '<div class="pname" style="font-size:'+r2(P.mainFont)+'cqw;letter-spacing:'+P.spacing+'em">'+
+          '<span class="surname">'+esc(P.main.surname)+'</span>'+
+          '<span class="given">'+esc(P.main.given)+'</span></div>';
+      }else{
+        nameHTML = '<div class="pname" style="font-size:'+r2(P.mainFont)+'cqw;letter-spacing:'+P.spacing+'em">'+
+          esc(P.main.given)+'</div>';
+      }
+    }else{
+      nameHTML = '<div class="pname" style="top:'+r2(P.surnameH)+'cqw;font-size:'+r2(P.renFont)+
+        'cqw;letter-spacing:'+r2(col.renSpacing)+'em">'+esc(col.name)+'</div>';
+    }
+    var keishoHTML = col.keisho
+      ? '<div class="keisho"'+keishoStyle+'>'+esc(col.keisho)+'</div>'
+      : '<div class="keisho"></div>';
+    return '<div class="person '+col.kind+'" style="width:'+r2(col.width)+'cqw">'+
+      nameHTML+keishoHTML+'</div>';
+  }).join("");
+  var senderHTML = "";
+  if(L.sender.cols.length){
+    senderHTML = '<div class="sender" style="gap:'+r2(L.sender.gap)+'cqw">'+
+      L.sender.cols.map(function(c,idx){
+        var extra = idx===L.sender.firstNameIdx && L.sender.groupGap
+          ? ';margin-right:'+r2(L.sender.groupGap)+'cqw' : '';
+        return '<div class="scol '+c.kind+(c.ph?" ph":"")+
+          '" style="font-size:'+r2(c.font)+'cqw'+extra+'">'+esc(c.text)+'</div>';
+      }).join("")+'</div>';
+  }
+  var senderPostalHTML = L.sender.postal
+    ? '<div class="sender-postal'+(L.sender.postal.ph?" ph":"")+'">'+
+      esc(L.sender.postal.text)+'</div>' : "";
+  return '<div class="postal">'+boxes+'</div>'+
+         '<div class="addr-v" style="font-size:'+L.addrFont+'cqw">'+addr+'</div>'+
+         '<div class="persons" style="left:'+r2(P.left)+'cqw;width:'+r2(P.totalW)+
+           'cqw;right:auto;gap:'+r2(P.gap)+'cqw">'+persons+'</div>'+
+         senderHTML + senderPostalHTML;
+}
+function renderPreview(){
+  var host = document.getElementById("previewHost");
+  var sel = document.getElementById("previewSelect");
+  sel.innerHTML = state.recipients.map(function(r,i){
+    return '<option value="'+i+'">'+esc((i+1)+". "+(r.name||"（名前なし）")+(r.keisho||""))+'</option>';
+  }).join("");
+  if(state.preview>=state.recipients.length) state.preview = Math.max(0,state.recipients.length-1);
+  if(state.preview<0) state.preview = 0;
+  sel.value = String(state.preview);
+  document.getElementById("previewCounter").textContent =
+    state.recipients.length ? (state.preview+1)+" / "+state.recipients.length : "0 / 0";
+  document.getElementById("prevBtn").disabled = state.preview<=0;
+  document.getElementById("nextBtn").disabled = state.preview>=state.recipients.length-1;
+  var nameEl=document.getElementById("previewName");
+  var addrEl=document.getElementById("previewAddr");
+  var toggleBtn=document.getElementById("toggleCheckBtn");
+  if(!state.recipients.length){
+    host.innerHTML = '<div class="empty">宛先がありません。CSVを読み込むか、宛先を追加してください。</div>';
+    nameEl.textContent=""; nameEl.className="preview-name";
+    addrEl.textContent=""; toggleBtn.disabled=true;
+    return;
+  }
+  var r=state.recipients[state.preview];
+  host.innerHTML = '<div class="hagaki">'+hagakiHTML(r)+'</div>';
+  var hasName=String(r.name||"").trim()!=="";
+  nameEl.textContent=(state.preview+1)+"番　"+(hasName?r.name+" "+(r.keisho||""):"（名前なし）"+(r.keisho||"様"));
+  nameEl.className="preview-name"+(hasName?"":" missing");
+  var fam=famList(r).map(function(f){return f.name+(f.keisho||"様");}).join("・");
+  addrEl.textContent="〒"+(r.postal||"")+"　"+[r.addr1,r.addr2].filter(Boolean).join(" ")+
+    (fam?"／連名："+fam:"")+"／"+(r.checked?"印刷する":"印刷しない");
+  toggleBtn.disabled=false;
+  toggleBtn.textContent=r.checked?"印刷チェックを外す":"印刷チェックを付ける";
+}
+function selectRecipient(i){
+  if(i<0||i>=state.recipients.length) return;
+  state.preview=i;
+  renderList(); renderPreview(); save();
+}
+
+/* ---------- 宛先一覧 ---------- */
+function renderList(){
+  var q = document.getElementById("search").value.trim();
+  var list = document.getElementById("list");
+  var checked = state.recipients.filter(function(r){return r.checked;}).length;
+  document.getElementById("totalCount").textContent = state.recipients.length;
+  document.getElementById("checkedCount").textContent = checked;
+  if(!pdfBusy) document.getElementById("pdfBtn").textContent="☑ "+checked+"件をPDFで書き出す";
+  document.getElementById("tabListCount").textContent="（"+state.recipients.length+"件）";
+
+  if(!state.recipients.length){
+    list.innerHTML = '<div class="empty">宛先がありません。<br>CSVを読み込むか「＋ 宛先を追加」から入れてください。</div>';
+    return;
+  }
+  var html = "";
+  state.recipients.forEach(function(r,i){
+    var ex=r.extra||{};
+    var hay = [r.name,r.addr1,r.addr2,r.postal,ex.group,ex.furigana,ex.tel1,ex.tel2,ex.mail,ex.memo1,ex.memo2].join(" ");
+    if(q && hay.indexOf(q)===-1) return;
+    var fam = famList(r).map(function(f){return esc(f.name)+esc(f.keisho||"様");}).join("・");
+    var meta=[];
+    if(ex.group) meta.push("グループ："+esc(ex.group));
+    if(ex.tel1||ex.tel2) meta.push("TEL："+esc([ex.tel1,ex.tel2].filter(Boolean).join(" / ")));
+    if(ex.fax) meta.push("FAX："+esc(ex.fax));
+    if(ex.mail) meta.push("mail："+esc(ex.mail));
+    if(ex.memo1||ex.memo2) meta.push("メモ："+esc([ex.memo1,ex.memo2].filter(Boolean).join(" / ")));
+    html += '<div class="card'+(r.checked?"":" off")+(i===state.preview?" sel":"")+'" data-i="'+i+'">'+
+      '<div class="head">'+
+        '<label class="pick"><input type="checkbox" class="pickbox" '+(r.checked?"checked":"")+'><span>印刷</span></label>'+
+        '<div class="who">'+
+          '<div class="name'+(String(r.name||"").trim()?"":" missing")+'">'+esc(r.name||"（名前なし）")+' '+esc(r.keisho||"")+'<span class="selbadge">見本表示中</span></div>'+
+          (fam?'<div class="fam">連名：'+fam+'</div>':"")+
+          '<div class="addr">〒'+esc(r.postal||"")+'　'+esc(r.addr1||"")+(r.addr2?" "+esc(r.addr2):"")+'</div>'+
+          (meta.length?'<div class="meta">'+meta.join("　")+'</div>':"")+
+        '</div>'+
+      '</div>'+
+      '<div class="acts">'+
+        '<button type="button" class="btn plain small act-preview">見本に出す</button>'+
+        '<button type="button" class="btn plain small act-edit">編集</button>'+
+        '<button type="button" class="btn danger small act-del">削除</button>'+
+      '</div>'+
+      '<div class="editform">'+editFormHTML(r)+'</div>'+
+    '</div>';
+  });
+  list.innerHTML = html || '<div class="empty">絞り込みに合う宛先がありません。</div>';
+}
+function editFormHTML(r){
+  var fam = r.family||[];
+  var h = '<div class="grid2">'+
+    '<label class="f">宛名<input type="text" class="e-name" value="'+esc(r.name)+'"></label>'+
+    '<label class="f">敬称<input type="text" class="e-keisho" value="'+esc(r.keisho||"様")+'"></label>'+
+  '</div>';
+  for(var n=0;n<5;n++){
+    var f = fam[n]||{name:"",keisho:"様"};
+    h += '<div class="famgrid">'+
+      '<label class="f">家族'+(n+1)+'（名前だけ）<input type="text" class="e-fam" value="'+esc(f.name||"")+'"></label>'+
+      '<label class="f">敬称家族'+(n+1)+'<input type="text" class="e-famk" value="'+esc(f.keisho||"様")+'"></label>'+
+    '</div>';
+  }
+  h += '<label class="f">郵便番号<input type="text" class="e-postal" inputmode="numeric" value="'+esc(r.postal||"")+'"></label>'+
+    '<label class="f">住所1<input type="text" class="e-addr1" value="'+esc(r.addr1||"")+'"></label>'+
+    '<label class="f">住所2<input type="text" class="e-addr2" value="'+esc(r.addr2||"")+'"></label>';
+  var ex=r.extra||{};
+  h += '<details><summary>グループ・フリガナ・TEL・メモなど（元の列・保持中）</summary>'+
+    '<div class="grid2" style="margin-top:10px">'+
+    EXTRA_DEFS.map(function(d){
+      return '<label class="f">'+d.label+'<input type="text" class="e-extra" data-key="'+d.key+
+        '" value="'+esc(ex[d.key]||"")+'"></label>';
+    }).join("")+'</div></details>';
+  h += '<div class="row" style="margin-top:12px"><button type="button" class="btn small act-save">保存</button>'+
+    '<button type="button" class="btn plain small act-cancel">キャンセル</button></div>';
+  return h;
+}
+function refresh(){
+  pdfWarned=false;
+  document.getElementById("resetCount").textContent=state.recipients.length;
+  renderList(); renderPreview(); save();
+}
+
+/* ---------- CSV ---------- */
+function detectDelimiter(text){
+  /* 先頭の数行でタブ／セミコロン／カンマの数を比べる（TSV・Excel保存形式にも対応） */
+  var lines=text.split(/\r\n|\r|\n/).slice(0,5);
+  var counts={",":0,"\t":0,";":0};
+  lines.forEach(function(line){
+    var inQ=false;
+    for(var i=0;i<line.length;i++){
+      var c=line[i];
+      if(c==='"') inQ=!inQ;
+      else if(!inQ && counts.hasOwnProperty(c)) counts[c]++;
+    }
+  });
+  if(counts["\t"]>counts[","] && counts["\t"]>=counts[";"]) return "\t";
+  if(counts[";"]>counts[","]) return ";";
+  return ",";
+}
+function parseCSV(text){
+  var delim=detectDelimiter(text);
+  var rows=[], row=[], cell="", inQ=false;
+  text = text.replace(/^\uFEFF/,"");
+  for(var i=0;i<text.length;i++){
+    var c=text[i];
+    if(inQ){
+      if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else inQ=false; }
+      else cell+=c;
+    }else if(c==='"' && cell===""){ inQ=true; }
+    else if(c===delim){ row.push(cell); cell=""; }
+    else if(c==="\n"||c==="\r"){
+      if(c==="\r"&&text[i+1]==="\n") i++;
+      row.push(cell); cell=""; rows.push(row); row=[];
+    }else cell+=c;
+  }
+  if(cell!==""||row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+function normHeader(h){
+  return String(h||"")
+    .replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);})
+    .replace(/[（(\[【]([^）)\]】]*)[）)\]】]/g,function(all,inner){
+      return /^[0-9]+$/.test(inner) ? inner : ""; /* 住所（2）の数字だけ残す */
+    })
+    .replace(/[\s　_\-・:：/／]/g,"")
+    .toLowerCase();
+}
+function mapColumns(header){
+  var map={family:{},famKeisho:{}};
+  header.forEach(function(raw,idx){
+    var h=normHeader(raw);
+    var m;
+    if(!h) return;
+    /* 無視する列: グループ・フリガナ・電話・FAX・mail・メモ・備考など */
+    if(/グループ|ふりがな|フリガナ|カナ|電話|tel|fax|メール|mail|email|備考|メモ|コメント|区分|分類|番号$|^no$|^id$/.test(h)
+       && !/郵便/.test(h)) return;
+    /* 重要: 敬称家族N を先に判定し、家族N の敬称として番号で対応づける。
+       敬称列・家族N列を宛名と誤判定しないための順番 */
+    m=h.match(/敬称(?:家族|連名)([1-5])/)||h.match(/(?:家族|連名)([1-5]).*敬称/);
+    if(m){ if(map.famKeisho[m[1]]==null) map.famKeisho[m[1]]=idx; return; }
+    m=h.match(/(?:家族|連名)(?:の名前|の氏名|名前|氏名)?([1-5])/);
+    if(m){ if(map.family[m[1]]==null) map.family[m[1]]=idx; return; }
+    if(h==="連名"||h==="配偶者"){ if(map.family[1]==null) map.family[1]=idx; return; }
+    /* 敬称列（敬称／宛名敬称／敬称宛名など） */
+    if(h==="敬称"||/敬称$/.test(h)||/^敬称/.test(h)){
+      if(map.keisho==null) map.keisho=idx; return;
+    }
+    if(/郵便|〒|zip|postal/.test(h)){ if(map.postal==null) map.postal=idx; return; }
+    if(/住所2|建物|マンション|アパート|号室/.test(h)){
+      if(map.addr2==null) map.addr2=idx; return;
+    }
+    if(/住所|所在地|address/.test(h)){
+      if(/住所1/.test(h)){ if(map.addr1==null) map.addr1=idx; }
+      else if(map.addr1==null) map.addr1=idx;
+      else if(map.addr2==null) map.addr2=idx;
+      return;
+    }
+    if(/チェック|印刷対象|印刷する|発送対象|送付対象|check|print/.test(h)){
+      if(map.check==null) map.check=idx; return;
+    }
+    /* 苗字・名字・姓（姓名はフルネームなので宛名側で受ける） */
+    if((/苗字|名字/.test(h)||h==="姓"||/lastname|familyname|surname/.test(h))
+       && !/姓名/.test(h)){
+      if(map.familyName==null) map.familyName=idx; return;
+    }
+    /* 名・名前・お名前（苗字列があれば下の名前、なければ宛名として使う） */
+    if(h==="名"||h==="名前"||h==="お名前"||/firstname|givenname/.test(h)){
+      if(map.givenName==null) map.givenName=idx; return;
+    }
+    /* 宛名: 宛先を最優先に、宛名・氏名・受取人・送付先など */
+    if(/宛先|宛名|あてな|氏名|姓名|受取人|送付先|お届け先|届け先|fullname|recipient|^name$/.test(h)){
+      if(map.name==null) map.name=idx; return;
+    }
+    if(/会社名|団体名|法人名|屋号|店名/.test(h)){
+      if(map.nameAlt==null) map.nameAlt=idx; return;
+    }
+  });
+  /* 苗字列がなければ 名前・お名前・名 の列そのものが宛名 */
+  if(map.name==null && map.givenName!=null && map.familyName==null){
+    map.name=map.givenName; map.givenName=null;
+  }
+  if(map.name==null && map.nameAlt!=null) map.name=map.nameAlt;
+  return map;
+}
+function describeMap(map,header){
+  /* 列名だけの対応一覧（実データは含めない） */
+  var items=[];
+  var add=function(label,idx){
+    if(idx!=null) items.push({label:label,header:String(header[idx]==null?"":header[idx]).trim()||((idx+1)+"列目")});
+  };
+  if(map.name!=null) add("宛名",map.name);
+  else if(map.familyName!=null||map.givenName!=null){
+    add("苗字",map.familyName); add("名前",map.givenName);
+  }
+  add("敬称",map.keisho);
+  for(var n=1;n<=5;n++){ add("家族"+n,map.family[n]); add("敬称家族"+n,map.famKeisho[n]); }
+  add("郵便番号",map.postal); add("住所1",map.addr1); add("住所2",map.addr2);
+  add("チェック",map.check);
+  return items;
+}
+function headerScore(row){
+  var keys=/宛先|宛名|氏名|姓名|名前|お名前|受取人|送付先|苗字|名字|敬称|家族|連名|郵便|住所|チェック|フリガナ|ふりがな|グループ/;
+  var score=0;
+  row.forEach(function(c){ if(keys.test(String(c||""))) score++; });
+  return score;
+}
+function findHeaderRow(rows){
+  /* 表題行などが上にあっても、先頭10行からヘッダー行を探す */
+  for(var i=0;i<Math.min(rows.length,10);i++){
+    if(headerScore(rows[i])>=2) return i;
+  }
+  return -1;
+}
+function isIgnoredHeader(h){
+  return /グループ|ふりがな|フリガナ|カナ|電話|tel|fax|メール|mail|email|備考|メモ|コメント|区分|分類/.test(h);
+}
+function isCheckedVal(v){
+  var s=String(v==null?"":v).trim().toLowerCase();
+  return s==="○"||s==="◯"||s==="〇"||s==="1"||s==="true"||s==="yes"||s==="y"||s==="✓"||s==="チェック";
+}
+function splitKeisho(name,keisho){
+  /* 宛名セルに「山田太郎様」のように敬称まで入っていたら分ける（敬称列が空のときだけ） */
+  if(!keisho && name){
+    var m=String(name).match(/^(.{2,}?)[\s　]*(様|御中|先生|殿)$/);
+    if(m) return {name:m[1].trim(),keisho:m[2]};
+  }
+  return {name:name,keisho:keisho||"様"};
+}
+function mapExtraColumns(header){
+  /* 印刷に使わない列（グループ・フリガナ・TEL・FAX・mail・メモ）の位置。
+     番号付き（TEL2・メモ2）を先に判定して、番号なしを1番として受ける */
+  var map={};
+  header.forEach(function(raw,idx){
+    var h=normHeader(raw);
+    if(!h) return;
+    var key=null;
+    if(/グループ|区分|分類/.test(h)) key="group";
+    else if(/ふりがな|フリガナ|カナ/.test(h)) key="furigana";
+    else if(/(tel|電話|携帯)2/.test(h)) key="tel2";
+    else if(/(tel|電話|携帯)1/.test(h)||h==="tel"||h==="電話"||h==="携帯") key="tel1";
+    else if(/fax|ファックス/.test(h)) key="fax";
+    else if(/mail|email|メール/.test(h)) key="mail";
+    else if(/(メモ|備考|コメント)2/.test(h)) key="memo2";
+    else if(/(メモ|備考|コメント)1/.test(h)||h==="メモ"||h==="備考"||h==="コメント") key="memo1";
+    if(key && map[key]==null) map[key]=idx;
+  });
+  return map;
+}
+function extraFromRaw(raw,extraMap){
+  var extra=emptyExtra();
+  EXTRA_DEFS.forEach(function(d){
+    var idx=extraMap[d.key];
+    if(idx!=null && raw && raw[idx]!=null) extra[d.key]=String(raw[idx]).trim();
+  });
+  return extra;
+}
+function cloneMap(map){
+  var out={family:{},famKeisho:{}};
+  Object.keys(map||{}).forEach(function(k){
+    if(k==="family"||k==="famKeisho"){
+      Object.keys(map[k]||{}).forEach(function(n){out[k][n]=map[k][n];});
+    }else out[k]=map[k];
+  });
+  return out;
+}
+/* エクスポート行を作る。元のヘッダー列名・順序をそのまま使い、
+   各行は保持していた元のセル（raw）を土台に、編集・追記した項目だけ上書きする。
+   メモ・TELなど印刷に使わない列は raw のまま残るので消えない。
+   元の列にない項目で値が入っているものだけ、末尾に列を足して落とさない */
+function buildExportRows(){
+  var hasSource=!!(state.sourceHeader&&state.sourceHeader.length);
+  var header=hasSource?state.sourceHeader.slice():CANONICAL_HEADER.slice();
+  var map=(hasSource&&state.sourceMap)?cloneMap(state.sourceMap):mapColumns(header);
+  var extraMap=mapExtraColumns(header);
+  var maxRaw=header.length;
+  state.recipients.forEach(function(r){
+    if(r.raw) maxRaw=Math.max(maxRaw,r.raw.length);
+  });
+  while(header.length<maxRaw) header.push("");
+  var any=function(fn){return state.recipients.some(fn);};
+  var ensure=function(idx,label,needed){
+    if(idx!=null) return idx;
+    if(!needed) return null;
+    header.push(label);
+    return header.length-1;
+  };
+  if(map.name==null && map.familyName==null && map.givenName==null)
+    map.name=ensure(null,"宛先",any(function(r){return String(r.name||"").trim()!=="";}));
+  map.keisho=ensure(map.keisho,"敬称",
+    any(function(r){return String(r.keisho||"").trim()!==""&&String(r.keisho).trim()!=="様";}));
+  for(var n=1;n<=5;n++)(function(n){
+    map.family[n]=ensure(map.family[n],"家族"+n,
+      any(function(r){return !!(r.family&&r.family[n-1]&&String(r.family[n-1].name||"").trim());}));
+    map.famKeisho[n]=ensure(map.famKeisho[n],"敬称家族"+n,
+      any(function(r){return !!(r.family&&r.family[n-1]&&
+        String(r.family[n-1].keisho||"").trim()!==""&&String(r.family[n-1].keisho).trim()!=="様");}));
+  })(n);
+  map.postal=ensure(map.postal,"郵便番号",any(function(r){return String(r.postal||"").trim()!=="";}));
+  map.addr1=ensure(map.addr1,"住所1",any(function(r){return String(r.addr1||"").trim()!=="";}));
+  map.addr2=ensure(map.addr2,"住所2",any(function(r){return String(r.addr2||"").trim()!=="";}));
+  EXTRA_DEFS.forEach(function(d){
+    extraMap[d.key]=ensure(extraMap[d.key],d.label,
+      any(function(r){return !!(r.extra&&String(r.extra[d.key]||"").trim()!=="");}));
+  });
+  map.check=ensure(map.check,"チェック",any(function(r){return !r.checked;}));
+
+  var rows=[];
+  (state.sourcePreamble||[]).forEach(function(row){rows.push(row.slice());});
+  rows.push(header);
+  state.recipients.forEach(function(r){
+    var cells=r.raw?r.raw.slice():[];
+    while(cells.length<header.length) cells.push("");
+    var set=function(idx,val){ if(idx!=null) cells[idx]=String(val==null?"":val); };
+    if(map.name!=null) set(map.name,r.name);
+    else if(map.familyName!=null||map.givenName!=null){
+      var parts=String(r.name||"").trim().split(/[\s　]+/).filter(Boolean);
+      if(parts.length>=2){ set(map.familyName,parts[0]); set(map.givenName,parts.slice(1).join(" ")); }
+      else if(map.familyName!=null){ set(map.familyName,r.name); set(map.givenName,""); }
+      else set(map.givenName,r.name);
+    }
+    set(map.keisho,r.keisho||"様");
+    for(var n=1;n<=5;n++){
+      var f=(r.family&&r.family[n-1])||null;
+      set(map.family[n],f?f.name:"");
+      set(map.famKeisho[n],f?(f.keisho||"様"):"");
+    }
+    set(map.postal,r.postal); set(map.addr1,r.addr1); set(map.addr2,r.addr2);
+    EXTRA_DEFS.forEach(function(d){
+      if(r.extra && r.extra[d.key]!=null) set(extraMap[d.key],r.extra[d.key]);
+    });
+    set(map.check,r.checked?"○":"");
+    rows.push(cells.slice(0,header.length));
+  });
+  return rows;
+}
+function rowsToCsvText(rows){
+  var q=function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"';};
+  return rows.map(function(row){return row.map(q).join(",");}).join("\r\n")+"\r\n";
+}
+/* Shift_JIS（CP932）への変換。ブラウザの TextDecoder('shift_jis') を
+   逆向きに使って対応表を作るので、外部ライブラリなしで変換できる */
+var sjisMapCache=null;
+function buildSjisMap(){
+  if(sjisMapCache) return sjisMapCache;
+  var map=new Map();
+  for(var i=0;i<128;i++) map.set(String.fromCharCode(i),[i]);
+  var pairs=[];
+  var leads=[];
+  for(var l=0x81;l<=0x9F;l++) leads.push(l);
+  for(var l2=0xE0;l2<=0xFC;l2++) leads.push(l2);
+  leads.forEach(function(lead){
+    for(var t=0x40;t<=0xFC;t++){
+      if(t===0x7F) continue;
+      pairs.push([lead,t]);
+    }
+  });
+  var bytes=[];
+  pairs.forEach(function(p){bytes.push(p[0],p[1],0x0A);});
+  var decoded=new TextDecoder("shift_jis").decode(new Uint8Array(bytes));
+  var chars=decoded.split("\n");
+  if(chars.length===pairs.length+1){
+    pairs.forEach(function(p,i){
+      var ch=chars[i];
+      if(ch && ch.length===1 && ch!=="\uFFFD" && !map.has(ch)) map.set(ch,p);
+    });
+  }else{
+    pairs.forEach(function(p){
+      var ch=new TextDecoder("shift_jis").decode(new Uint8Array(p));
+      if(ch && ch.length===1 && ch!=="\uFFFD" && !map.has(ch)) map.set(ch,p);
+    });
+  }
+  /* 半角カタカナ */
+  var hb=[];
+  for(var b=0xA1;b<=0xDF;b++){hb.push(b,0x0A);}
+  var hchars=new TextDecoder("shift_jis").decode(new Uint8Array(hb)).split("\n");
+  for(var b2=0xA1;b2<=0xDF;b2++){
+    var hch=hchars[b2-0xA1];
+    if(hch && hch.length===1 && hch!=="\uFFFD" && !map.has(hch)) map.set(hch,[b2]);
+  }
+  /* よくある表記ゆれの別名（対応表に無い場合だけ補う） */
+  var alias={"〜":[0x81,0x60],"～":[0x81,0x60],"－":[0x81,0x7C],"−":[0x81,0x7C],
+             "￥":[0x81,0x8F],"¥":[0x5C],"‾":[0x7E],"∥":[0x81,0x61],"‖":[0x81,0x61]};
+  Object.keys(alias).forEach(function(k){ if(!map.has(k)) map.set(k,alias[k]); });
+  sjisMapCache=map;
+  return map;
+}
+function encodeShiftJIS(text){
+  var map=buildSjisMap();
+  var out=[], missing=0;
+  for(var i=0;i<text.length;i++){
+    var ch=text[i];
+    var code=text.charCodeAt(i);
+    if(code>=0xD800&&code<=0xDBFF&&i+1<text.length){
+      var lo=text.charCodeAt(i+1);
+      if(lo>=0xDC00&&lo<=0xDFFF){ out.push(0x3F); missing++; i++; continue; }
+    }
+    var bytes=map.get(ch);
+    if(bytes){ for(var j=0;j<bytes.length;j++) out.push(bytes[j]); }
+    else{ out.push(0x3F); missing++; }
+  }
+  return {bytes:new Uint8Array(out),missing:missing};
+}
+function rowsToRecipients(rows){
+  if(!rows.length) return {list:[],skipped:0,mapItems:[],hasNameCol:false,nameEmpty:0,headerRow:-1,headerNames:[],usedFallback:false,sourceHeader:null,sourceMap:null,sourcePreamble:[]};
+  var map, start=0, header=null;
+  var headerRow=findHeaderRow(rows);
+  if(headerRow>=0){ header=rows[headerRow]; map=mapColumns(header); start=headerRow+1; }
+  else{
+    map={name:0,keisho:1,family:{1:2,2:3,3:4,4:5,5:6},
+         famKeisho:{1:7,2:8,3:9,4:10,5:11},postal:12,addr1:13,addr2:14};
+    header=["1列目","2列目","3列目","4列目","5列目","6列目","7列目","8列目",
+            "9列目","10列目","11列目","12列目","13列目","14列目","15列目"];
+  }
+  function build(map){
+    var list=[], skipped=0, nameEmpty=0;
+    for(var r=start;r<rows.length;r++){
+      var row=rows[r];
+      var get=function(idx){
+        /* 前後の空白・全角空白・ゼロ幅文字を落として値として扱う */
+        return idx==null?"":String(row[idx]==null?"":row[idx])
+          .replace(/[\u200B-\u200D\uFEFF]/g,"").trim();
+      };
+      var name=get(map.name);
+      if(!name && (map.familyName!=null||map.givenName!=null)){
+        name=[get(map.familyName),get(map.givenName)].filter(Boolean).join(" ");
+      }
+      var postal=get(map.postal).replace(/[０-９]/g,function(c){
+        return String.fromCharCode(c.charCodeAt(0)-0xFEE0);
+      });
+      var addr1=get(map.addr1), addr2=get(map.addr2);
+      if(!name && !addr1 && !addr2 && !postal){ skipped++; continue; }
+      var main=splitKeisho(name,get(map.keisho));
+      if(!main.name) nameEmpty++;
+      var family=[];
+      for(var n=1;n<=5;n++){
+        var fname=get(map.family[n]);
+        if(!fname) continue;
+        fname.split(/[、・]/).forEach(function(part){
+          part=part.trim(); if(!part) return;
+          var f=splitKeisho(part,get(map.famKeisho[n]));
+          family.push({name:f.name,keisho:f.keisho});
+        });
+      }
+      /* 元の行をそのまま保持する（メモ・TELなど全列。エクスポートで消えない） */
+      var raw=row.map(function(c){return String(c==null?"":c);});
+      list.push({
+        name:main.name, keisho:main.keisho, family:family.slice(0,5),
+        postal:postal, addr1:addr1, addr2:addr2,
+        checked: map.check==null ? true : isCheckedVal(get(map.check)),
+        raw:raw,
+        extra:extraFromRaw(raw,mapExtraColumns(header))
+      });
+    }
+    return {list:list, skipped:skipped, nameEmpty:nameEmpty};
+  }
+  var built=build(map);
+  var usedFallback=false;
+  /* 救済: 宛名が全件空なら、未使用で無視対象でもない列のうち
+     値が入っている列を宛名として読み直す（列名の想定外れ対策） */
+  if(built.list.length && built.nameEmpty===built.list.length && headerRow>=0){
+    var used={};
+    [map.name,map.familyName,map.givenName,map.keisho,map.postal,map.addr1,map.addr2,map.check]
+      .forEach(function(idx){ if(idx!=null) used[idx]=true; });
+    for(var n=1;n<=5;n++){
+      if(map.family[n]!=null) used[map.family[n]]=true;
+      if(map.famKeisho[n]!=null) used[map.famKeisho[n]]=true;
+    }
+    var dataRows=rows.slice(start).filter(function(row){
+      return row.some(function(c){return String(c||"").trim()!=="";});
+    });
+    var best=-1, bestFill=0;
+    header.forEach(function(raw,idx){
+      if(used[idx]) return;
+      var h=normHeader(raw);
+      if(!h || isIgnoredHeader(h)) return;
+      if(/敬称|家族|連名|郵便|住所|チェック/.test(h)) return;
+      var filled=dataRows.filter(function(row){
+        return String(row[idx]==null?"":row[idx]).trim()!=="";
+      }).length;
+      var fill=dataRows.length?filled/dataRows.length:0;
+      if(fill>=0.5 && fill>bestFill){ best=idx; bestFill=fill; }
+    });
+    if(best>=0){
+      map.name=best; map.familyName=null; map.givenName=null;
+      built=build(map);
+      usedFallback=built.nameEmpty<built.list.length;
+    }
+  }
+  var hasNameCol = map.name!=null || map.familyName!=null || map.givenName!=null;
+  return {list:built.list, skipped:built.skipped, mapItems:describeMap(map,header),
+          hasNameCol:hasNameCol, nameEmpty:built.nameEmpty, headerRow:headerRow,
+          headerNames:header.map(function(h){return String(h||"").trim();}),
+          usedFallback:usedFallback,
+          /* エクスポート用に元のヘッダー・列対応・表題行を保持する */
+          sourceHeader:header.map(function(h){return String(h==null?"":h).trim();}),
+          sourceMap:cloneMap(map),
+          sourcePreamble:headerRow>0
+            ? rows.slice(0,headerRow).map(function(row){
+                return row.map(function(c){return String(c==null?"":c);});
+              }) : []};
+}
+function decodeBuffer(buf, mode){
+  if(mode==="utf-8") return new TextDecoder("utf-8").decode(buf);
+  if(mode==="shift_jis") return new TextDecoder("shift_jis").decode(buf);
+  /* 自動判定: BOMでUTF-16を見分け、UTF-8として厳密に読めればUTF-8、だめならShift_JIS */
+  var bytes=new Uint8Array(buf);
+  if(bytes.length>3){
+    var nullOdd=0,nullEven=0,lim=Math.min(bytes.length,400);
+    for(var i=0;i<lim;i++){ if(bytes[i]===0){ if(i%2) nullOdd++; else nullEven++; } }
+    if(nullOdd>lim/8 && nullEven===0) return new TextDecoder("utf-16le").decode(buf);
+    if(nullEven>lim/8 && nullOdd===0) return new TextDecoder("utf-16be").decode(buf);
+  }
+  if(bytes.length>=2 && bytes[0]===0xFF && bytes[1]===0xFE)
+    return new TextDecoder("utf-16le").decode(buf);
+  if(bytes.length>=2 && bytes[0]===0xFE && bytes[1]===0xFF)
+    return new TextDecoder("utf-16be").decode(buf);
+  try{ return new TextDecoder("utf-8",{fatal:true}).decode(buf); }
+  catch(e){ return new TextDecoder("shift_jis").decode(buf); }
+}
+function showMsg(id,text,isErr){
+  var el=document.getElementById(id);
+  el.textContent=text;
+  el.className="msg show"+(isErr?" err":"");
+}
+function showColMap(res){
+  /* どの列を何に割り当てたかを列名だけで表示。警告があれば true を返す */
+  var box=document.getElementById("colMap");
+  var chips=res.mapItems.map(function(it){
+    return '<span class="chip"><b>'+esc(it.label)+'</b> ← 「'+esc(it.header)+'」列</span>';
+  }).join("");
+  if(!res.hasNameCol)
+    chips='<span class="chip warn"><b>宛名</b> ← 割り当たった列なし</span>'+chips;
+  var head=res.headerRow>=0 ? "列の対応（列名だけ表示・実データは含みません）"
+    : "列の対応（ヘッダーが見つからなかったため、列の順番で読みました）";
+  box.innerHTML='<div class="ttl">'+head+'</div><div class="chips">'+chips+'</div>';
+  box.classList.add("show");
+  document.getElementById("loadDetails").hidden=false;
+  return !res.hasNameCol || res.nameEmpty>0;
+}
+function showLoadResult(res){
+  /* 表に出すのは「N件 読み込みました」の1行だけ。
+     件数の内訳・ヘッダー行・列の対応は折りたたみの中に入れる。
+     宛名が読めていない警告だけは表にも出す */
+  var box=document.getElementById("loadResult");
+  var total=res.list.length, empty=res.nameEmpty, named=total-empty;
+  var allEmpty=total>0 && empty===total;
+  var checked=res.list.filter(function(r){return r.checked;}).length;
+  var warn="";
+  if(allEmpty){
+    warn="⚠ 宛名列が読めていません。全部「（名前なし）様」になっています。「読み込みの詳細」を開いて列の対応を確認し、宛名の列名や文字コードを見直して読み直してください。";
+  }else if(empty>0){
+    warn="⚠ "+empty+"件は宛名が空です。宛先一覧の赤い「（名前なし）」を確認し、「編集」で名前を入れてください。";
+  }else if(!res.hasNameCol && total>0){
+    warn="⚠ 宛名に割り当たった列がありません。「読み込みの詳細」を開いて列の対応を確認してください。";
+  }
+  var detail="宛名あり "+named+" 件／宛名が空 "+empty+" 件／印刷対象 "+checked+" 件"+
+    (res.skipped?"／空行 "+res.skipped+" 行を飛ばしました":"")+
+    (res.usedFallback?"／宛名列は自動判定で読み直しました":"")+
+    "。今の宛先と置き換え済みです。住所はこの端末の中だけに保存されます。";
+  if(res.headerRow>=0 && res.headerNames && res.headerNames.length){
+    detail+="<br>読み取ったヘッダー行："+(res.headerRow+1)+"行目／列名："+
+      esc(res.headerNames.filter(Boolean).join(" ／ "))+
+      "<br>メモ・TELなど印刷に使わない列も含め、全"+res.headerNames.length+
+      "列を保持しています。エクスポートでは元の列名・順序のまま出ます（消えません）。";
+  }
+  document.getElementById("loadDetailBody").innerHTML=detail;
+  if(!total){ box.className="loadresult"; return !!warn; }
+  box.innerHTML=
+    '<div class="big">'+total+'件 読み込みました</div>'+
+    (warn?'<div class="warnline">'+esc(warn)+'</div>':"");
+  box.className="loadresult show"+(warn?" warn":"");
+  return !!warn;
+}
+function scrollToId(id){
+  document.getElementById(id).scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function loadCSV(){
+  var file=document.getElementById("csvFile").files[0];
+  if(!file){ showMsg("csvMsg","先にCSVファイルを選んでください。",true); return; }
+  file.arrayBuffer().then(function(buf){
+    var text=decodeBuffer(buf,document.getElementById("encoding").value);
+    var res=rowsToRecipients(parseCSV(text));
+    if(!res.list.length){
+      showMsg("csvMsg","取り込める宛先がありませんでした。今の宛先はそのまま残しています。列名（宛先・宛名・郵便番号・住所など）を確認してください。",true);
+      showLoadResult(res);
+      showColMap(res);
+      return;
+    }
+    /* 再読み込みは必ず置き換え。旧データ（名前なし等）は残さない。
+       元のヘッダー・列対応・全列の値を保持し、エクスポートでそのまま出す */
+    state.recipients=res.list.map(normalizeRecipient);
+    state.sourceHeader=res.sourceHeader;
+    state.sourceMap=res.sourceMap;
+    state.sourcePreamble=res.sourcePreamble||[];
+    state.preview=0;
+    document.getElementById("search").value="";
+    refresh();
+    document.getElementById("csvMsg").className="msg";
+    var warned=showLoadResult(res);
+    showColMap(res);
+    if(!warned) setTimeout(function(){showTab("list");scrollToId("sec-tabs");},700);
+    else scrollToId("sec-csv");
+  }).catch(function(){
+    showMsg("csvMsg","ファイルを読めませんでした。文字コードを切り替えて試してください。",true);
+  });
+}
+document.getElementById("loadBtn").addEventListener("click",loadCSV);
+document.getElementById("csvFile").addEventListener("change",function(e){
+  var f=e.target.files[0];
+  document.getElementById("fileName").textContent=f?f.name:"まだ選んでいません";
+  if(f) loadCSV();
+});
+
+/* ---------- 宛先リセット（差出人は残す・確認ダイアログ付き） ---------- */
+var resetModal=document.getElementById("resetModal");
+document.getElementById("resetRecipientsBtn").addEventListener("click",function(){
+  document.getElementById("resetModalText").textContent=
+    "この端末に保存された宛先 "+state.recipients.length+" 件と差出人を全部消します。消した内容は元に戻せません（CSVを読み直せば宛先は取り込み直せます）。";
+  resetModal.classList.add("show");
+  document.getElementById("cancelResetBtn").focus();
+});
+document.getElementById("cancelResetBtn").addEventListener("click",function(){
+  resetModal.classList.remove("show");
+});
+resetModal.addEventListener("click",function(e){
+  if(e.target===resetModal) resetModal.classList.remove("show");
+});
+document.getElementById("confirmResetBtn").addEventListener("click",function(){
+  resetModal.classList.remove("show");
+  state.recipients=[]; state.sender={postal:"",addr:"",name1:"",name2:""}; state.preview=0;
+  state.sourceHeader=null; state.sourceMap=null; state.sourcePreamble=[];
+  document.getElementById("sPostal").value="";
+  document.getElementById("sAddr").value="";
+  document.getElementById("sName1").value="";
+  document.getElementById("sName2").value="";
+  document.getElementById("search").value="";
+  try{localStorage.removeItem(LS_KEY);}catch(e){}
+  document.getElementById("loadResult").className="loadresult";
+  document.getElementById("colMap").classList.remove("show");
+  var det=document.getElementById("loadDetails"); det.hidden=true; det.open=false;
+  refresh();
+  showMsg("csvMsg","宛先と差出人を全部消しました。CSVを読み込むと宛先を取り込み直せます。");
+});
+
+function downloadBlob(name,blob){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function download(name,text){
+  downloadBlob(name,new Blob(["\uFEFF"+text],{type:"text/csv;charset=utf-8"}));
+}
+document.getElementById("sampleCsvBtn").addEventListener("click",function(){
+  download("atena_dummy.csv",
+    "グループ,宛先,フリガナ,敬称,家族1,敬称家族1,家族2,敬称家族2,家族3,敬称家族3,家族4,敬称家族4,家族5,敬称家族5,郵便番号,住所1,住所2,TEL1,TEL2,FAX,mail,メモ1,メモ2\n"+
+    "見本,山田 太郎,ヤマダ タロウ,様,花子,様,一郎,様,,,,,,,000-0000,○○県○○市○○町1-2-3,見本マンション101号室,000-0000-0000,,,taro@example.invalid,見本メモ1,見本メモ2\n"+
+    "見本,佐藤 次郎,サトウ ジロウ,様,三郎,様,,,,,,,,,000-0001,○○県○○市△△町4-5-6,,000-0000-0001,,,,メモだけ残るか確認用,\n");
+});
+/* エクスポート: 元の列名・順序のまま、保持したメモ・TEL等も含めて書き出す。
+   新規追記分・編集分も入り、削除した分は出ない */
+function exportCSV(){
+  if(!state.recipients.length){
+    showMsg("exportMsg","エクスポートする宛先がありません。CSVを読み込むか、新規で追記してください。",true);
+    return;
+  }
+  var enc=document.getElementById("exportEncoding").value;
+  var text=rowsToCsvText(buildExportRows());
+  var d=new Date();
+  var ymd=d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2);
+  var filename="住所録_"+ymd+".csv";
+  var note="";
+  if(enc==="shift_jis"){
+    var encoded=encodeShiftJIS(text);
+    downloadBlob(filename,new Blob([encoded.bytes],{type:"text/csv;charset=shift_jis"}));
+    if(encoded.missing)
+      note="（Shift_JISにない文字 "+encoded.missing+" 文字は「?」になりました。UTF-8でも書き出せます）";
+  }else{
+    download(filename,text);
+  }
+  var msg="エクスポートしました："+filename+"（全"+state.recipients.length+"件／"+
+    (enc==="shift_jis"?"Shift_JIS":"UTF-8")+"）。元の列名・順序のまま、メモ・TELなども含んでいます。"+note;
+  showMsg("exportMsg",msg);
+}
+document.querySelectorAll(".export-btn").forEach(function(b){
+  b.addEventListener("click",exportCSV);
+});
+document.querySelectorAll(".export-encoding").forEach(function(sel){
+  sel.addEventListener("change",function(){
+    document.querySelectorAll(".export-encoding").forEach(function(other){
+      other.value=sel.value;
+    });
+  });
+});
+
+
+/* ---------- 一覧の操作 ---------- */
+document.getElementById("list").addEventListener("click",function(e){
+  var card=e.target.closest(".card"); if(!card) return;
+  var i=Number(card.getAttribute("data-i"));
+  if(e.target.closest(".act-preview")){
+    selectRecipient(i);
+  }else if(e.target.closest(".act-edit")){
+    card.querySelector(".editform").classList.toggle("open");
+  }else if(e.target.closest(".act-cancel")){
+    card.querySelector(".editform").classList.remove("open");
+  }else if(e.target.closest(".act-del")){
+    if(card.dataset.confirmDel==="1"){
+      state.recipients.splice(i,1); refresh();
+    }else{
+      card.dataset.confirmDel="1";
+      e.target.closest(".act-del").textContent="もう一度押すと削除";
+      setTimeout(function(){card.dataset.confirmDel="";renderList();},3000);
+    }
+  }else if(e.target.closest(".act-save")){
+    var f=card.querySelector(".editform");
+    var famNames=f.querySelectorAll(".e-fam"), famKs=f.querySelectorAll(".e-famk");
+    var family=[];
+    for(var n=0;n<5;n++){
+      var nm=famNames[n].value.trim();
+      if(nm) family.push({name:nm,keisho:famKs[n].value.trim()||"様"});
+    }
+    var extra=emptyExtra();
+    f.querySelectorAll(".e-extra").forEach(function(inp){
+      extra[inp.getAttribute("data-key")]=inp.value.trim();
+    });
+    /* 編集しても元の行（raw）は保持し、エクスポートで編集分だけ上書きする */
+    state.recipients[i]={
+      name:f.querySelector(".e-name").value.trim(),
+      keisho:f.querySelector(".e-keisho").value.trim()||"様",
+      family:family,
+      postal:f.querySelector(".e-postal").value.trim(),
+      addr1:f.querySelector(".e-addr1").value.trim(),
+      addr2:f.querySelector(".e-addr2").value.trim(),
+      checked:state.recipients[i].checked,
+      raw:state.recipients[i].raw||null,
+      extra:extra
+    };
+    state.preview=i;
+    refresh();
+  }else if(!e.target.closest("button,input,textarea,select,label,a,.editform")){
+    selectRecipient(i);
+  }
+});
+document.getElementById("list").addEventListener("change",function(e){
+  if(!e.target.classList.contains("pickbox")) return;
+  var card=e.target.closest(".card");
+  var i=Number(card.getAttribute("data-i"));
+  state.recipients[i].checked=e.target.checked;
+  state.preview=i;
+  refresh();
+});
+document.getElementById("search").addEventListener("input",renderList);
+document.getElementById("allOnBtn").addEventListener("click",function(){
+  state.recipients.forEach(function(r){r.checked=true;}); refresh();
+});
+document.getElementById("allOffBtn").addEventListener("click",function(){
+  state.recipients.forEach(function(r){r.checked=false;}); refresh();
+});
+document.getElementById("addBtn").addEventListener("click",function(){
+  showTab("new");
+  scrollToId("sec-tabs");
+  setTimeout(function(){document.getElementById("nName").focus();},450);
+});
+
+/* ---------- 新規で追記 ---------- */
+(function(){
+  var host=document.getElementById("newFam");
+  var h="";
+  for(var n=1;n<=5;n++){
+    h+='<div class="famgrid">'+
+      '<label class="f">家族'+n+'（名前だけ）<input type="text" class="n-fam" placeholder="'+
+        (n===1?"花子":n===2?"一郎":"")+'" autocomplete="off"></label>'+
+      '<label class="f">敬称家族'+n+'<input type="text" class="n-famk" value="様" autocomplete="off"></label>'+
+    '</div>';
+  }
+  host.innerHTML=h;
+})();
+function clearNewForm(){
+  ["nName","nPostal","nAddr1","nAddr2","nGroup","nFurigana","nTel1","nTel2","nFax","nMail","nMemo1","nMemo2"]
+    .forEach(function(id){document.getElementById(id).value="";});
+  document.getElementById("nKeisho").value="様";
+  document.querySelectorAll(".n-fam").forEach(function(inp){inp.value="";});
+  document.querySelectorAll(".n-famk").forEach(function(inp){inp.value="様";});
+  document.getElementById("nChecked").checked=true;
+}
+document.getElementById("clearNewBtn").addEventListener("click",function(){
+  clearNewForm();
+  document.getElementById("newMsg").className="msg";
+  document.getElementById("nName").focus();
+});
+document.getElementById("addNewBtn").addEventListener("click",function(){
+  var name=document.getElementById("nName").value.trim();
+  if(!name){
+    showMsg("newMsg","宛先を入れてください（例：山田 太郎）。",true);
+    document.getElementById("nName").focus();
+    return;
+  }
+  var famNames=document.querySelectorAll(".n-fam");
+  var famKs=document.querySelectorAll(".n-famk");
+  var family=[];
+  for(var n=0;n<5;n++){
+    var nm=famNames[n].value.trim();
+    if(nm) family.push({name:nm,keisho:famKs[n].value.trim()||"様"});
+  }
+  var recipient={
+    name:name,
+    keisho:document.getElementById("nKeisho").value.trim()||"様",
+    family:family,
+    postal:document.getElementById("nPostal").value.trim(),
+    addr1:document.getElementById("nAddr1").value.trim(),
+    addr2:document.getElementById("nAddr2").value.trim(),
+    checked:document.getElementById("nChecked").checked,
+    /* 元の列に合わせた空の行を用意し、対応する列へ入れて書き出す */
+    raw:state.sourceHeader?state.sourceHeader.map(function(){return "";}):null,
+    extra:{
+      group:document.getElementById("nGroup").value.trim(),
+      furigana:document.getElementById("nFurigana").value.trim(),
+      tel1:document.getElementById("nTel1").value.trim(),
+      tel2:document.getElementById("nTel2").value.trim(),
+      fax:document.getElementById("nFax").value.trim(),
+      mail:document.getElementById("nMail").value.trim(),
+      memo1:document.getElementById("nMemo1").value.trim(),
+      memo2:document.getElementById("nMemo2").value.trim()
+    }
+  };
+  state.recipients.push(recipient);
+  state.preview=state.recipients.length-1;
+  document.getElementById("search").value="";
+  refresh();
+  clearNewForm();
+  showMsg("newMsg","追記しました："+name+"（全"+state.recipients.length+
+    "件）。宛先一覧の最後に足され、はがき見本に出ています。エクスポートにも入ります。続けて次の宛先も書けます。");
+});
+
+/* ---------- 差出人 ---------- */
+["sPostal","sAddr","sName1","sName2"].forEach(function(id){
+  document.getElementById(id).addEventListener("input",function(){
+    state.sender={
+      postal:document.getElementById("sPostal").value.trim(),
+      /* 住所の改行は列分けに使うので、行頭行末だけ整えて保持する */
+      addr:document.getElementById("sAddr").value
+        .split(/\r\n|\r|\n/).map(function(l){return l.trim();})
+        .filter(Boolean).join("\n"),
+      name1:document.getElementById("sName1").value.trim(),
+      name2:document.getElementById("sName2").value.trim()
+    };
+    renderPreview(); save();
+  });
+});
+
+/* ---------- 見本 ---------- */
+document.getElementById("previewSelect").addEventListener("change",function(e){
+  state.preview=Number(e.target.value); renderPreview(); save();
+});
+document.getElementById("prevBtn").addEventListener("click",function(){selectRecipient(state.preview-1);});
+document.getElementById("nextBtn").addEventListener("click",function(){selectRecipient(state.preview+1);});
+/* 数字キー1〜4でセクション／タブを、矢印キーで宛先を切り替え。
+   入力欄・テキストエリア等にフォーカスがある時は無効（文字入力を邪魔しない） */
+document.addEventListener("keydown",function(e){
+  var isArrow=e.key==="ArrowRight"||e.key==="ArrowDown"||e.key==="ArrowLeft"||e.key==="ArrowUp";
+  var isNum=e.key==="1"||e.key==="2"||e.key==="3"||e.key==="4";
+  if(!isArrow&&!isNum) return;
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  var t=e.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable)) return;
+  if(resetModal.classList.contains("show")) return;
+  e.preventDefault();
+  if(isNum){
+    if(e.key==="1"){ scrollToId("sec-csv"); }
+    else{
+      showTab(e.key==="2"?"sender":e.key==="3"?"list":"new");
+      scrollToId("sec-tabs");
+    }
+    return;
+  }
+  if(e.key==="ArrowRight"||e.key==="ArrowDown") selectRecipient(state.preview+1);
+  else selectRecipient(state.preview-1);
+});
+document.getElementById("toggleCheckBtn").addEventListener("click",function(){
+  var r=state.recipients[state.preview]; if(!r) return;
+  r.checked=!r.checked; refresh();
+});
+document.getElementById("kanjiToggle").addEventListener("change",function(e){
+  state.kanji=e.target.checked; renderPreview(); save();
+});
+document.getElementById("resetPreviewBtn").addEventListener("click",function(){
+  state.kanji=true;
+  document.getElementById("kanjiToggle").checked=true;
+  var first=state.recipients.findIndex(function(r){return r.checked;});
+  state.preview=first>=0?first:0;
+  renderList(); renderPreview(); save();
+});
+
+/* ---------- PDF書き出し ----------
+   画面のヘッダーが印刷に入らないよう、アプリ内でPDFを作ってダウンロードする。
+   外部ライブラリは使わず、見本と共通の配置計算 hagakiLayout
+   （単位mm＝cqw）で1件ずつキャンバスに描き、JPEG画像としてPDFに埋め込む。
+   郵便番号・差出人も同じ配置結果から描くので、見本に出ているものは
+   PDFにも入る。
+   ページははがき実寸 100×148mm、郵便番号の赤枠は刷らない（実物にあるため）。 */
+function pdfOps(r){
+  /* 配置は見本と共通の hagakiLayout から取る。郵便番号・差出人・住所・
+     宛名・連名・敬称の全部をここで描画命令にする */
+  var L = hagakiLayout(r, true);
+  var ops = [];
+  /* 郵便番号（数字だけ。赤枠は実物にあるので刷らない） */
+  L.postalDigits.forEach(function(p){
+    if(p.d) ops.push({t:"c", text:p.d, x:p.cx, y:p.cy,
+      font:p.font, bold:true, gothic:true});
+  });
+  /* 住所（右側・縦書き） */
+  L.addrCols.forEach(function(c){
+    ops.push({t:"v", text:c.text, x:c.cx, y:c.top, font:c.font, ls:c.ls});
+  });
+  /* 差出人（住所の列・名前2人・郵便番号の数字だけ。見本の薄文字は出さない） */
+  L.sender.cols.forEach(function(c){
+    if(!c.ph) ops.push({t:"v", text:c.text, x:c.cx, y:c.top,
+      font:c.font, ls:c.ls, bold:c.bold});
+  });
+  if(L.sender.postal && !L.sender.postal.ph){
+    ops.push({t:"h", text:L.sender.postal.text, x:L.sender.postal.x,
+      y:L.sender.postal.baselineY, font:L.sender.postal.font,
+      ls:L.sender.postal.ls, gothic:true});
+  }
+  /* 宛名＋連名＋敬称 */
+  L.persons.cols.forEach(function(col){
+    col.segments.forEach(function(seg){
+      ops.push({t:"v", text:seg.text, x:col.cx, y:seg.top,
+        font:seg.font, ls:seg.ls, bold:true});
+    });
+    if(col.keisho){
+      ops.push({t:"v", text:col.keisho, x:col.cx, y:col.keishoTop,
+        font:L.persons.keishoFont, ls:0.18, bold:true});
+    }
+  });
+  return ops;
+}
+/* 縦書きの見本で横倒しになる文字は、PDFのキャンバスでも90°回して描く。
+   ハイフン-もここに入るので、見本と同じ短い縦棒になる。
+   全角－・マイナス−も念のため入れる（住所では半角-に統一済みだが、
+   名前など他の縦書きに混ざっても見本と食い違わないように） */
+var PDF_ROTATE="ー-‐‑‒–—―−－()（）「」『』・…~〜／:：;；";
+function drawPdfPage(r,pxPerMm){
+  var canvas=document.createElement("canvas");
+  canvas.width=Math.round(100*pxPerMm);
+  canvas.height=Math.round(148*pxPerMm);
+  var ctx=canvas.getContext("2d");
+  ctx.fillStyle="#ffffff";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#141414";
+  var mincho='"Hiragino Mincho ProN","YuMincho","Yu Mincho","Noto Serif JP",serif';
+  var gothic='"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif';
+  pdfOps(r).forEach(function(op){
+    ctx.font=(op.bold?"700 ":"400 ")+(op.font*pxPerMm)+"px "+(op.gothic?gothic:mincho);
+    if(op.t==="c"){
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText(op.text,op.x*pxPerMm,op.y*pxPerMm);
+    }else if(op.t==="h"){
+      ctx.textAlign="left"; ctx.textBaseline="alphabetic";
+      var hx=op.x;
+      Array.from(op.text).forEach(function(c){
+        ctx.fillText(c,hx*pxPerMm,op.y*pxPerMm);
+        hx+=op.font*(0.62+(op.ls||0));
+      });
+    }else{
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      var adv=op.font*(1+(op.ls||0));
+      Array.from(op.text).forEach(function(c,i){
+        if(c===" "||c==="　") return;
+        var cx=op.x*pxPerMm, cy=(op.y+adv*(i+0.5))*pxPerMm;
+        if(PDF_ROTATE.indexOf(c)>=0||/[A-Za-z0-9]/.test(c)){
+          ctx.save(); ctx.translate(cx,cy); ctx.rotate(Math.PI/2);
+          ctx.fillText(c,0,0); ctx.restore();
+        }else{
+          ctx.fillText(c,cx,cy);
+        }
+      });
+    }
+  });
+  return canvas;
+}
+/* JPEG画像の配列からPDFを組み立てる（MediaBoxは100×148mm） */
+function buildPdfParts(jpegs,imgW,imgH){
+  var pageW=(100*72/25.4).toFixed(2), pageH=(148*72/25.4).toFixed(2);
+  var enc=new TextEncoder();
+  var parts=[], offsets=[], pos=0;
+  function push(data){
+    var bytes=typeof data==="string"?enc.encode(data):data;
+    parts.push(bytes); pos+=bytes.length;
+  }
+  function obj(num,body){
+    offsets[num]=pos;
+    push(num+" 0 obj\n"+body+"\nendobj\n");
+  }
+  var n=jpegs.length;
+  var kids=jpegs.map(function(_,i){return (3+i*3)+" 0 R";}).join(" ");
+  push("%PDF-1.4\n");
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Kids ["+kids+"] /Count "+n+" >>");
+  jpegs.forEach(function(jpeg,i){
+    var pageObj=3+i*3, contentObj=4+i*3, imageObj=5+i*3;
+    obj(pageObj,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pageW+" "+pageH+
+      "] /Resources << /XObject << /Im0 "+imageObj+" 0 R >> >> /Contents "+
+      contentObj+" 0 R >>");
+    var content="q "+pageW+" 0 0 "+pageH+" 0 0 cm /Im0 Do Q";
+    obj(contentObj,"<< /Length "+content.length+" >>\nstream\n"+content+"\nendstream");
+    offsets[imageObj]=pos;
+    push(imageObj+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+imgW+
+      " /Height "+imgH+" /ColorSpace /DeviceRGB /BitsPerComponent 8 "+
+      "/Filter /DCTDecode /Length "+jpeg.length+" >>\nstream\n");
+    push(jpeg);
+    push("\nendstream\nendobj\n");
+  });
+  var xrefPos=pos, total=3+n*3;
+  var xref="xref\n0 "+total+"\n0000000000 65535 f \n";
+  for(var i=1;i<total;i++){
+    xref+=("0000000000"+offsets[i]).slice(-10)+" 00000 n \n";
+  }
+  push(xref+"trailer\n<< /Size "+total+" /Root 1 0 R >>\nstartxref\n"+
+    xrefPos+"\n%%EOF\n");
+  return parts;
+}
+document.getElementById("pdfBtn").addEventListener("click",function(){
+  if(pdfBusy) return;
+  var targets=state.recipients.filter(function(r){return r.checked;});
+  if(!targets.length){
+    showMsg("pdfMsg","印刷対象にチェックが付いた宛先がありません。宛先一覧でチェックを付けてください。",true);
+    return;
+  }
+  var noName=targets.filter(function(r){return String(r.name||"").trim()==="";}).length;
+  if(noName&&!pdfWarned){
+    pdfWarned=true;
+    showMsg("pdfMsg","印刷対象のうち "+noName+" 件は宛名が空です。宛先一覧の赤い「（名前なし）」を確認してください。名前を入れずにこのままPDFにする場合は、もう一度ボタンを押してください（敬称だけは出ません）。",true);
+    showTab("list"); scrollToId("sec-tabs");
+    return;
+  }
+  pdfWarned=false;
+  pdfBusy=true;
+  var btn=document.getElementById("pdfBtn");
+  var link=document.getElementById("pdfLink");
+  btn.disabled=true; link.hidden=true;
+  var pxPerMm=300/25.4; /* 300dpi */
+  var imgW=Math.round(100*pxPerMm), imgH=Math.round(148*pxPerMm);
+  var jpegs=[];
+  var i=0;
+  function step(){
+    var end=Math.min(targets.length,i+4);
+    var chain=Promise.resolve();
+    var loop=function(){
+      if(i>=end) return Promise.resolve();
+      var canvas=drawPdfPage(targets[i],pxPerMm);
+      return new Promise(function(resolve){
+        canvas.toBlob(function(blob){
+          if(blob){
+            blob.arrayBuffer().then(function(buf){
+              jpegs.push(new Uint8Array(buf)); i++; resolve();
+            });
+          }else{ i++; resolve(); }
+        },"image/jpeg",0.9);
+      }).then(loop);
+    };
+    chain=loop();
+    chain.then(function(){
+      btn.textContent="PDF作成中… "+i+" / "+targets.length+"件";
+      showMsg("pdfMsg","PDFを作成しています… "+i+" / "+targets.length+"件");
+      if(i<targets.length){
+        setTimeout(step,0); /* 画面を固めないよう少しずつ進める */
+        return;
+      }
+      var blob=new Blob(buildPdfParts(jpegs,imgW,imgH),{type:"application/pdf"});
+      if(pdfObjectUrl) URL.revokeObjectURL(pdfObjectUrl);
+      pdfObjectUrl=URL.createObjectURL(blob);
+      var d=new Date();
+      var ymd=d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2);
+      link.href=pdfObjectUrl;
+      link.download="宛名印刷_"+ymd+".pdf";
+      link.textContent="PDFを保存する（"+targets.length+"件・はがきサイズ）";
+      link.hidden=false;
+      pdfBusy=false; btn.disabled=false;
+      btn.textContent="☑ "+targets.length+"件をPDFで書き出す";
+      showMsg("pdfMsg","PDFができました（"+targets.length+
+        "件・1件1ページ）。保存が始まらない場合は下の「PDFを保存する」をタップしてください。開いたら用紙「はがき」・100%で印刷です。");
+      link.click();
+    }).catch(function(err){
+      pdfBusy=false; btn.disabled=false;
+      btn.textContent="☑ "+targets.length+"件をPDFで書き出す";
+      showMsg("pdfMsg","PDFの作成に失敗しました。もう一度お試しください。",true);
+    });
+  }
+  btn.textContent="PDF作成中… 0 / "+targets.length+"件";
+  showMsg("pdfMsg","PDFを作成しています… 0 / "+targets.length+"件");
+  setTimeout(step,0);
+});
+
+/* ---------- ブラウザの印刷メニューから刷る場合 ----------
+   アプリ内では印刷ボタンが効かない環境があるため、ボタンは置かず
+   PDF書き出しを本線にする。ブラウザの印刷（Ctrl+P等）では、
+   ☑した宛先のはがき面だけが出るよう印刷直前にシートを作る */
+window.addEventListener("beforeprint",function(){
+  var targets=state.recipients.filter(function(r){return r.checked;});
+  document.getElementById("printArea").innerHTML=targets.map(function(r){
+    return '<div class="sheet">'+hagakiHTML(r,true)+'</div>';
+  }).join("");
+});
+
+/* ---------- タブ（2 差出人／3 宛先一覧／＋ 新規で追記）と移動ボタン ---------- */
+function showTab(name){
+  ["sender","list","new"].forEach(function(n){
+    document.getElementById("sec-"+n).hidden = n!==name;
+    var b=document.getElementById("tabBtn-"+n);
+    b.classList.toggle("active",n===name);
+    b.setAttribute("aria-selected",n===name?"true":"false");
+  });
+}
+document.querySelectorAll(".tabbtn").forEach(function(b){
+  b.addEventListener("click",function(){showTab(b.getAttribute("data-tab"));});
+});
+document.querySelectorAll("nav.top button").forEach(function(b){
+  b.addEventListener("click",function(){
+    var go=b.getAttribute("data-go");
+    if(go==="sender"||go==="list"||go==="new"){ showTab(go); scrollToId("sec-tabs"); }
+    else scrollToId(go);
+  });
+});
+
+/* ---------- 初期化 ---------- */
+load();
+document.getElementById("sPostal").value=state.sender.postal||"";
+document.getElementById("sAddr").value=state.sender.addr||"";
+document.getElementById("sName1").value=state.sender.name1||"";
+document.getElementById("sName2").value=state.sender.name2||"";
+document.getElementById("kanjiToggle").checked=state.kanji;
+refresh();
+(function(){
+  var total=state.recipients.length;
+  var empty=state.recipients.filter(function(r){return String(r.name||"").trim()==="";}).length;
+  if(total>0 && empty===total){
+    var box=document.getElementById("loadResult");
+    box.innerHTML='<div class="big">保存済みの宛先 <b>'+total+'</b> 件は、全部宛名が空です</div>'+
+      '<div class="warnline">⚠ 前回読み込んだ名前なしデータがこの端末に残っています。CSVを読み直すと全部置き換わります。先に消したい場合は「宛先と差出人を全部消す」を押してください。</div>';
+    box.className="loadresult show warn";
+  }
+})();
+</script>
+</body>
+</html>
