@@ -297,18 +297,25 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
 #printArea{display:none}
 @page{size:100mm 148mm;margin:0}
 @media print{
-  html,body{margin:0;background:#fff;padding:0}
+  html,body{margin:0;background:#fff;padding:0;height:auto}
   nav.top,.wrap,.modal{display:none!important}
-  #printArea{display:block}
+  /* シート間の隙間・行送りで余分な高さを作らない */
+  #printArea{display:block;margin:0;padding:0;line-height:0;font-size:0}
   /* 郵便番号の赤枠は実物のはがきにあるので刷らない。
      枠の寸法は残すので、数字の位置は見本・PDFと同じ中心にそろう */
   .sheet .postal .box{border-color:transparent}
-  /* 見本と同じ cqw 寸法で刷る（シート幅100mmなので 1cqw = 1mm） */
-  .sheet{width:100mm;height:148mm;position:relative;overflow:hidden;background:#fff;color:#141414;
+  /* 見本と同じ cqw 寸法で刷る（シート幅100mmなので 1cqw = 1mm）。
+     高さは用紙148mmちょうどにしない: mm→pxの丸めやプリンタ側の
+     割当でわずかに溢れると、はがき1枚ごとに白紙が1枚挟まって
+     倍の枚数になるため、0.5mm短くして溢れを防ぐ。
+     配置は%とcqw基準なので、位置のずれは0.5mm未満に収まる */
+  .sheet{width:100mm;height:147.5mm;margin:0;padding:0;box-sizing:border-box;
+    position:relative;overflow:hidden;background:#fff;color:#141414;
     container-type:inline-size;
-    page-break-after:always;break-after:page;
+    page-break-inside:avoid;break-inside:avoid;
     font-family:"Hiragino Mincho ProN","YuMincho","Yu Mincho","Noto Serif JP",serif}
-  .sheet:last-child{page-break-after:auto;break-after:auto}
+  /* 改ページは最後のシート以外だけ（最後に付けると末尾に白紙が付く） */
+  .sheet:not(:last-child){page-break-after:always;break-after:page}
 }
 </style>
 </head>
@@ -501,7 +508,7 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
   </div><!-- /layout -->
 
   <footer>
-    2026-12-30版19（「一気に印刷」ボタンを復活しました。ブラウザで直接開いた形では、☑した宛先のはがき面だけが100×148mm・1件1ページで連続印刷されます。郵便番号の赤枠は刷らず、差出人・郵便番号はPDFと同じ配置です。PDF書き出しは自動ダウンロードだけにしました）
+    2026-12-30版20（直接印刷ではがき1枚ごとに白紙が挟まって倍の枚数になる問題を直しました。印刷シートの高さを用紙148mmちょうどから147.5mmに少し短くして溢れを防ぎ、改ページは最後のシート以外だけにしています。配置はそのままです）
     <div class="barcode" aria-hidden="true"></div>
   </footer>
 </div>
