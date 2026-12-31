@@ -168,21 +168,29 @@ details code{background:var(--soft);padding:1px 6px;border-radius:4px;color:var(
   display:flex;align-items:center;justify-content:center;
   font-family:"Hiragino Kaku Gothic ProN",sans-serif;font-weight:700;font-size:5.4cqw;color:#141414}
 .postal .box:nth-child(3){margin-right:2.4cqw}
-.addr-v{position:absolute;top:15%;right:3.5%;width:22%;height:62%;writing-mode:vertical-rl;
-  font-size:5.2cqw;letter-spacing:.14em;line-height:1.55}
-/* 住所の数字のまとまり（十八・八一四三など）は列の途中で割らない。
-   列に入りきらなければ、まとまりごと次の列へ送る */
-.addr-v .numrun{display:inline-block;writing-mode:vertical-rl;white-space:nowrap}
-/* 宛名＋連名ブロックは、はがきの横中央に置く（住所は右側のまま）。
-   高さは上14%〜下70%で、敬称の下端が下から約1/3にそろう */
-.persons{position:absolute;top:14%;left:6%;right:6%;height:56%;
+/* 宛先住所は右端の縦列（左の参考画像）。列ごとの位置・大きさは
+   JSの hagakiLayout が決め、見本・印刷・PDFで同じ数字を使う。
+   下限は差出人の郵便番号枠の上端まで使って、番地などが列の途中で
+   切れにくくし、2列以上では右の列は上詰め、左の列は下詰め
+   （右の列と下端をそろえる）にする。アルファベットは横向きにせず、
+   1文字ずつ正立させて縦に並べる（PDFでも回さない） */
+.addr-col{position:absolute;transform:translateX(-50%);writing-mode:vertical-rl;
+  white-space:nowrap;line-height:1}
+.addr-col .upright{text-orientation:upright}
+/* 宛名＋連名ブロックは、はがきの中央より少し右に置く（住所は右側のまま）。
+   苗字と名前の間・名前と敬称の間に一字分ほど空け、敬称「様」は
+   宛名と同じ大きさにする（連名の敬称も同じ）。宛名の書き始めは
+   右の参考画像に寄せて少し下げ、「様」は左の参考画像の高さから
+   宛名1文字分下げた位置で固定する。
+   正確な上端・高さ・字間は hagakiLayout の数字をインラインで入れる */
+.persons{position:absolute;top:19.9%;left:6%;right:6%;height:67.9%;
   display:flex;flex-direction:row-reverse;justify-content:center;align-items:stretch}
 .person{position:relative;height:100%;flex:0 0 auto}
 .person .pname{position:absolute;top:0;left:50%;transform:translateX(-50%);
-  writing-mode:vertical-rl;white-space:nowrap;font-weight:700;letter-spacing:.18em}
-.person .pname .given{margin-inline-start:.35em}
+  writing-mode:vertical-rl;white-space:nowrap;font-weight:700;letter-spacing:.28em}
+.person .pname .given{margin-inline-start:.65em}
 .person .keisho{position:absolute;bottom:0;left:50%;transform:translateX(-50%);
-  writing-mode:vertical-rl;white-space:nowrap;font-size:6.6cqw;letter-spacing:.18em;font-weight:700}
+  writing-mode:vertical-rl;white-space:nowrap;font-size:11.5cqw;letter-spacing:.28em;font-weight:700}
 /* 差出人は左下に固定。列は右から左へ（住所の列→名前1→名前2）。
    住所は改行・自動列分けで列を増やし、文字サイズは固定で保つ */
 .sender{position:absolute;left:3%;bottom:12.4%;
@@ -191,9 +199,16 @@ details code{background:var(--soft);padding:1px 6px;border-radius:4px;color:var(
 .sender .scol.addr{letter-spacing:.22em}
 .sender .scol.name{letter-spacing:.28em;font-weight:700}
 .sender .ph{color:#c4c4b8}
-.sender-postal{position:absolute;left:3.5%;bottom:7%;font-family:"Hiragino Kaku Gothic ProN",sans-serif;
-  font-size:3.7cqw;letter-spacing:.18em;white-space:nowrap}
-.sender-postal.ph{color:#c4c4b8}
+/* 差出人の郵便番号の点線赤枠（見本のガイド。寸法はJSの
+   SENDER_POSTAL_BOX と同じ数字で固定し、数字は枠の真ん中に置く。
+   印刷では枠線を消し、PDFでは枠を描かないので数字だけが残る） */
+.sender-postal{position:absolute;left:3.5cqw;top:132.2cqw;display:flex;gap:.35cqw}
+.sender-postal .sbox{width:3.9cqw;flex:0 0 auto;aspect-ratio:5/7;
+  border:.35cqw dashed #d8232a;
+  display:flex;align-items:center;justify-content:center;
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
+  font-size:3.4cqw;color:#141414}
+.sender-postal .sbox:nth-child(3){margin-right:1cqw}
 .keyhint{color:var(--sub);font-size:13px;font-weight:700;text-align:center;margin-top:8px;line-height:1.6}
 .preview-ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:12px 0}
 .preview-ctl select{background:var(--panel);border:2px solid var(--line);border-radius:8px;
@@ -301,9 +316,10 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
   nav.top,.wrap,.modal{display:none!important}
   /* シート間の隙間・行送りで余分な高さを作らない */
   #printArea{display:block;margin:0;padding:0;line-height:0;font-size:0}
-  /* 郵便番号の赤枠は実物のはがきにあるので刷らない。
-     枠の寸法は残すので、数字の位置は見本・PDFと同じ中心にそろう */
-  .sheet .postal .box{border-color:transparent}
+  /* 郵便番号の赤枠（宛先側の実線・差出人側の点線）は実物のはがきに
+     あるので刷らない。枠の寸法は残すので、数字の位置は
+     見本・PDFと同じ中心にそろう */
+  .sheet .postal .box,.sheet .sender-postal .sbox{border-color:transparent}
   /* 見本と同じ cqw 寸法で刷る（シート幅100mmなので 1cqw = 1mm）。
      高さは用紙148mmちょうどにしない: mm→pxの丸めやプリンタ側の
      割当でわずかに溢れると、はがき1枚ごとに白紙が1枚挟まって
@@ -384,14 +400,14 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
       <p class="lead">左下に固定で入ります。住所は改行で列が増え、名前は2人分を左右に並べられます。</p>
       <div class="panel">
       <label class="f">差出人の郵便番号
-        <input type="text" id="sPostal" inputmode="numeric" placeholder="100-0001" autocomplete="off">
+        <input type="text" id="sPostal" inputmode="numeric" placeholder="000-0000" autocomplete="off">
       </label>
       <label class="f">差出人の住所（改行で列が増えます）
-        <textarea id="sAddr" rows="3" placeholder="大阪府○○市○○町1-2-3&#10;見本マンション101号室" autocomplete="off"></textarea>
+        <textarea id="sAddr" rows="3" placeholder="○○県○○市○○町1-2-3&#10;見本マンション404号室" autocomplete="off"></textarea>
       </label>
       <div class="grid2">
         <label class="f">差出人の名前1（右の列）
-          <input type="text" id="sName1" placeholder="山田 太郎" autocomplete="off">
+          <input type="text" id="sName1" placeholder="田中　二郎" autocomplete="off">
         </label>
         <label class="f">差出人の名前2（左の列・もう一人）
           <input type="text" id="sName2" placeholder="花子" autocomplete="off">
@@ -462,6 +478,8 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
     <p class="pdfnote">「一気に印刷」はブラウザの印刷画面が開きます（はがき面だけ・画面のヘッダーは入りません）。PDFは保存してから開いて印刷もできます。</p>
     <div class="msg" id="pdfMsg" role="status"></div>
     <button type="button" class="bigaction export export-btn" id="exportBtn">エクスポート（CSVで書き出す）<small>編集・追記した分も反映。元の列名・順序のまま（メモ・TELも消えません）</small></button>
+    <p class="pdfnote">保存場所を選べるブラウザでは、エクスポート時に保存先とファイル名を選べます（既存ファイルを選ぶと上書き、新しい名前を付けると新規保存）。選べない端末・ブラウザでは通常のダウンロードになります（保存場所はブラウザ／端末の設定に従い、同名ファイルは上書きされず名前の後ろに番号が付くことがあります）。</p>
+    <p class="pdfnote">☑を外した宛先は、エクスポートすると末尾の「チェック」列が空欄で書き出され、次回そのCSVを読み込むと☑オフのまま戻ります。エクスポートせずに端末内データを消したり元のCSVを読み直したりすると、☑オフは残らず全件☑に戻ります。</p>
     <details class="enc">
       <summary>エクスポートの文字コード（通常はそのまま）</summary>
       <select class="export-encoding" id="exportEncoding">
@@ -508,7 +526,7 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
   </div><!-- /layout -->
 
   <footer>
-    2026-12-30版20（直接印刷ではがき1枚ごとに白紙が挟まって倍の枚数になる問題を直しました。印刷シートの高さを用紙148mmちょうどから147.5mmに少し短くして溢れを防ぎ、改ページは最後のシート以外だけにしています。配置はそのままです）
+    2026-12-31版24（宛先住所のアルファベットを横向きにせず、1文字ずつ正立させて縦に並べました。敬称「様」は前版から宛名1文字分下げて固定し、宛先住所の下限は差出人の郵便番号枠の上端までにしました）
     <div class="barcode" aria-hidden="true"></div>
   </footer>
 </div>
@@ -530,13 +548,36 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
 "use strict";
 var LS_KEY = "nengajo-atena-20261230";
 
+/* 見本のデフォルト。初回表示と「見本リセット」でこの形に戻る。
+   宛先は山田 太郎様（101号室）、差出人は田中　二郎で、
+   住所は宛先と同じで404号室。郵便番号も宛先と同じ000-0000 */
 var dummy = {
   name:"山田 太郎", keisho:"様",
-  family:[{name:"花子",keisho:"様"},{name:"一郎",keisho:"様"}],
+  family:[],
   postal:"000-0000", addr1:"○○県○○市○○町1-2-3", addr2:"見本マンション101号室",
   checked:true, raw:null,
   extra:{group:"見本",furigana:"ヤマダ タロウ",tel1:"",tel2:"",fax:"",mail:"",memo1:"",memo2:""}
 };
+var dummySender = {
+  postal:"000-0000",
+  addr:"○○県○○市○○町1-2-3\n見本マンション404号室",
+  name1:"田中　二郎", name2:""
+};
+function sampleRecipient(){ return JSON.parse(JSON.stringify(dummy)); }
+function sampleSender(){ return JSON.parse(JSON.stringify(dummySender)); }
+/* 版21までの見本（山田 太郎＋花子・一郎、差出人は空）が保存されたままなら、
+   実データではないので、新しい見本デフォルトへ自動で置き換える */
+function isLegacySample(recipients, sender){
+  if(!recipients || recipients.length!==1 || !sender) return false;
+  var r=recipients[0];
+  var fam=(r.family||[]).map(function(f){return f&&f.name;});
+  return r.name==="山田 太郎" && (r.keisho||"様")==="様"
+    && fam.length===2 && fam[0]==="花子" && fam[1]==="一郎"
+    && r.postal==="000-0000"
+    && r.addr1==="○○県○○市○○町1-2-3" && r.addr2==="見本マンション101号室"
+    && !String(sender.postal||"").trim() && !String(sender.addr||"").trim()
+    && !String(sender.name1||"").trim() && !String(sender.name2||"").trim();
+}
 /* 元CSVの全列（グループ・フリガナ・TEL・FAX・mail・メモ等）を保持するための定義 */
 var EXTRA_DEFS=[
   {key:"group",label:"グループ"},{key:"furigana",label:"フリガナ"},
@@ -613,16 +654,81 @@ function load(){
           ? s.sourcePreamble.map(function(row){
               return Array.isArray(row)?row.map(function(c){return String(c==null?"":c);}):[];
             }) : [];
+        /* 旧見本のまま保存されていたら、新しい見本デフォルトに置き換える。
+           実データ（CSV・手入力・差出人入力あり）はそのまま残す */
+        if(isLegacySample(state.recipients, state.sender)){
+          state.recipients = [sampleRecipient()];
+          state.sender = sampleSender();
+          state.kanji = true;
+          state.preview = 0;
+          state.sourceHeader = null; state.sourceMap = null; state.sourcePreamble = [];
+          save();
+        }
         return;
       }
     }
   }catch(e){}
-  state.recipients = [JSON.parse(JSON.stringify(dummy))];
+  /* 旧スペース版（保存キー nengajo-atena-v1）の宛先・差出人が残っていれば、
+     初回だけこの版の形に変換して引き継ぐ。引き継いだら旧キーは消す */
+  try{
+    var oldRaw = localStorage.getItem("nengajo-atena-v1");
+    if(oldRaw){
+      var os = JSON.parse(oldRaw);
+      var fmtZip = function(z){
+        var d = String(z||"").replace(/[^0-9]/g,"");
+        return d.length===7 ? d.slice(0,3)+"-"+d.slice(3) : String(z||"");
+      };
+      var trim = function(v){ return String(v||"").trim(); };
+      var oldRecips = (os && Array.isArray(os.recipients)) ? os.recipients : [];
+      var oldSender = (os && os.sender) || {};
+      var hasSender = !!(trim(oldSender.zip)||trim(oldSender.addr1)||
+                         trim(oldSender.addr2)||trim(oldSender.name));
+      if(oldRecips.length || hasSender){
+        state.recipients = oldRecips.map(function(r){
+          r = r || {};
+          var name = trim(r.name);
+          var addr2parts = [trim(r.addr2), trim(r.addr3)].filter(Boolean);
+          var org = [trim(r.company), trim(r.dept), trim(r.title)].filter(Boolean);
+          if(!name && org.length) name = org.shift();
+          if(org.length) addr2parts.push(org.join(" "));
+          return normalizeRecipient({
+            name:name, keisho:r.keisho||"様",
+            family:Array.isArray(r.ren)?r.ren:[],
+            postal:fmtZip(r.zip), addr1:trim(r.addr1), addr2:addr2parts.join(" "),
+            checked:r.selected!==false, raw:null, extra:null
+          });
+        });
+        state.sender = normalizeSender({
+          postal:fmtZip(oldSender.zip),
+          addr:[trim(oldSender.addr1), trim(oldSender.addr2)].filter(Boolean).join(" "),
+          name:trim(oldSender.name)
+        });
+        state.kanji = !os || os.kanji !== false;
+        state.preview = 0;
+        save();
+        localStorage.removeItem("nengajo-atena-v1");
+        return;
+      }
+    }
+  }catch(e){}
+  /* 保存データが何もない初回は、見本デフォルト
+     （山田 太郎様＋差出人 田中　二郎・404号室）を出す */
+  state.recipients = [sampleRecipient()];
+  state.sender = sampleSender();
+  state.kanji = true;
+  state.preview = 0;
 }
 
 function esc(s){
   return String(s==null?"":s).replace(/[&<>"']/g,function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function escAddrText(s){
+  /* 宛先住所のアルファベットだけ正立させる。全角はもともと正立するが、
+     半角も同じ見え方になるよう、まとめて span で包む */
+  return esc(s).replace(/[A-Za-zＡ-Ｚａ-ｚ]+/g,function(m){
+    return '<span class="upright">'+m+'</span>';
   });
 }
 function digitsOf(postal){
@@ -649,8 +755,8 @@ function famList(r){
 
 /* ---------- ハガキ描画 ----------
    寸法はすべて cqw（はがき幅=100）。見本も印刷（幅100mm）も同じ比率で出る。
-   宛名＋連名ブロックは横中央。連名は苗字の下＝名前の隣から始まる。
-   長い宛名は敬称（下から約1/3に固定）に重ならないよう自動で縮小する。 */
+   配置の決め方は hagakiLayout のコメント参照（宛先住所は左の参考画像、
+   宛名は中の参考画像、敬称「様」は宛名と同じ大きさ）。 */
 function charLen(s){ return Array.from(String(s||"")).length; }
 function splitMainName(name, hasFamily){
   /* 「山田 太郎」→ 苗字「山田」＋名前「太郎」。空白がなければ全体が1列で、
@@ -680,22 +786,24 @@ function addrTokens(line){
   if(cur) tokens.push(cur);
   return tokens;
 }
-function addrHTML(line){
-  /* 2文字以上の数字のまとまりを割れない箱に入れる（1文字はそのまま） */
-  return addrTokens(line).map(function(t){
-    return (charLen(t)>1 && isNumChar(Array.from(t)[0]))
-      ? '<span class="numrun">'+esc(t)+'</span>' : esc(t);
-  }).join("");
-}
+/* 差出人の郵便番号の点線赤枠の上端（cqw＝mm）。CSSの .sender-postal
+   top と同じ数字で、宛先住所の下限もここまでにする */
+var SENDER_POSTAL_TOP = 132.2;
+/* 宛先住所の縦の範囲（cqw＝mm）。郵便番号枠の下（上から15%）から、
+   差出人の郵便番号枠の上端まで使う。下まで使う分、1列に入る
+   文字数が増えて、番地などが列の途中で切れにくくなる */
+var ADDR_TOP = 148*0.15;    /* 22.2 */
+var ADDR_BOTTOM = SENDER_POSTAL_TOP; /* 差出人〒枠の上端まで */
 function addrColsNeeded(line, perCol){
   /* 数字のまとまりを次の列へ送る分まで見込んだ列数。
      まとまり自体が1列の高さを超える場合は -1（文字を小さくする） */
   var cols=1, used=0;
+  var cap=perCol;
   var tokens=addrTokens(line);
   for(var i=0;i<tokens.length;i++){
     var len=charLen(tokens[i]);
     if(len>perCol) return -1;
-    if(used>0 && used+len>perCol){ cols++; used=len; }
+    if(used>0 && used+len>cap){ cols++; used=len; cap=perCol; }
     else used+=len;
   }
   return cols;
@@ -748,8 +856,10 @@ function splitSenderAddrCols(line, maxPerCol){
 function addrFontSize(lines){
   /* 住所が右側の幅（約20cqw）に収まるまで段階的に縮小。
      数字のまとまりを次の列へ送って列が増える分も見込むので、
-     増えた列が宛名側へはみ出さない */
-  var addrH=91.8; /* 高さ62% × 148 */
+     増えた列が宛名側へはみ出さない。1列の高さは ADDR_TOP から
+     ADDR_BOTTOM（差出人〒枠の上端）まで。
+     列の間隔は文字サイズの1.42倍（左の参考画像の列間隔に寄せる） */
+  var addrH=ADDR_BOTTOM-ADDR_TOP;
   for(var f=5.2; f>3.6; f-=0.2){
     var perCol=Math.max(1,Math.floor(addrH/(f*1.14)));
     var cols=0, fits=true;
@@ -757,7 +867,7 @@ function addrFontSize(lines){
       var n=addrColsNeeded(t,perCol);
       if(n<0) fits=false; else cols+=n;
     });
-    if(fits && cols*f*1.55<=20.5) return Math.round(f*10)/10;
+    if(fits && cols*f*1.42<=20.5) return Math.round(f*10)/10;
   }
   return 3.6;
 }
@@ -766,9 +876,19 @@ function addrFontSize(lines){
    単位は cqw（はがき幅=100）＝実寸mm。見本のHTMLも印刷もPDFのキャンバスも
    この hagakiLayout の結果だけを使って描く。郵便番号・差出人・住所・
    宛名・連名は全部ここで決まるので、片方だけ落とす食い違いが起きない。
-   宛名＋連名ブロックは横中央。連名は苗字の下＝名前の隣から始まる。
-   長い宛名は敬称（下から約1/3に固定）に重ならないよう自動で縮小する。 */
+   宛先住所は左の参考画像のように右端の列にし、下限は差出人の
+   郵便番号枠の上端まで使って、番地などが列の途中で切れにくくする。
+   アルファベットは横向きにせず1文字ずつ正立させる。2列以上では右の列は上詰め、
+   左の列は下詰め（右の列と下端をそろえる）にする。宛名は苗字と
+   名前の間・名前と敬称の間に一字分ほど空け、敬称「様」は宛名と
+   同じ大きさにする（連名の敬称も宛名と同じ大きさ）。宛名の書き始めは
+   右の参考画像に寄せて少し下げ、「様」は左の参考画像の高さから
+   宛名1文字分下げた位置で固定する。
+   連名は苗字の下＝名前の隣から始まる。長い宛名は自動で縮小する。 */
 var POSTAL_BOX = {w:7.4, gap:0.95, extra:2.4, right:95, top:148*0.042, font:5.4};
+/* 差出人の郵便番号の点線赤枠（見本だけのガイド）。CSSの .sender-postal
+   .sbox と同じ寸法で、数字の中心は見本・印刷・PDFで共通に使う */
+var SENDER_POSTAL_BOX = {w:3.9, gap:0.35, extra:1.0, left:3.5, top:SENDER_POSTAL_TOP, font:3.4};
 function hagakiLayout(r, forPrint){
   /* 郵便番号: 見本の赤枠（.postal .box）と同じ位置・大きさ。
      印刷・PDFでは枠を刷らず（実物にあるため）、数字だけを枠の中心に置く */
@@ -781,20 +901,25 @@ function hagakiLayout(r, forPrint){
     return {d:d.trim(), cx:cx, cy:POSTAL_BOX.top+boxH/2, font:POSTAL_BOX.font};
   });
 
-  /* 住所（右側・縦書き。列は右から左へ、数字のまとまりは割らない） */
+  /* 住所（右側・縦書き。列は右から左へ、数字のまとまりは割らない。
+     差出人〒枠の上端（ADDR_BOTTOM）まで使って、番地などが列の途中で
+     切れにくくする。2列以上では右の列は上詰め、左の列は下詰め:
+     左の列の下端を右の列の下端にそろえる。住所1が1列で終わる場合も
+     住所2（建物名など）の列がその下端にそろい、住所1が折り返す場合も
+     続きの列が1列目の下端（ほぼ ADDR_BOTTOM）にそろう。
+     左の列の方が長い場合は上端から書き始め、下へ伸ばす） */
   var addrLines = [r.addr1,r.addr2]
     .filter(function(a){return String(a||"").trim()!=="";})
     .map(function(a){return toKanji(a);});
   var addrFont = addrFontSize(addrLines);
-  var addrPerCol = Math.max(1, Math.floor(91.8/(addrFont*1.14)));
-  var addrCols = [];
+  var addrPerCol = Math.max(1,
+    Math.floor((ADDR_BOTTOM-ADDR_TOP)/(addrFont*1.14)));
+  var addrTexts = [];
   addrLines.forEach(function(line){
     var tokens=addrTokens(line), col="", used=0;
     var flush=function(){
       if(!col) return;
-      addrCols.push({text:col,
-        cx:96.5-(addrCols.length+0.5)*addrFont*1.55, top:148*0.15,
-        font:addrFont, ls:0.14});
+      addrTexts.push(col);
       col=""; used=0;
     };
     tokens.forEach(function(tok){
@@ -804,8 +929,20 @@ function hagakiLayout(r, forPrint){
     });
     flush();
   });
+  var addrColH = function(text){ return charLen(text)*addrFont*1.14; };
+  var addrRightBottom = addrTexts.length
+    ? ADDR_TOP+addrColH(addrTexts[0]) : ADDR_TOP;
+  var addrCols = addrTexts.map(function(text,idx){
+    /* 右の列（idx 0）は上詰め。左の列は下詰めで、右の列と
+       下端をそろえる（上端より上には出さない） */
+    var top = idx===0 ? ADDR_TOP
+      : Math.max(ADDR_TOP, addrRightBottom-addrColH(text));
+    return {text:text,
+      cx:96.5-(idx+0.5)*addrFont*1.42,
+      top:top, font:addrFont, ls:0.14};
+  });
   /* 住所の列が占める左端（cqw）。宛名ブロックはここより右へ出さない */
-  var addrLeft = 96.5 - addrCols.length*addrFont*1.55;
+  var addrLeft = 96.5 - addrCols.length*addrFont*1.42;
 
   /* 差出人: 左下に固定。住所は改行ごとに列を分け、改行がなくても
      1列16文字を超えたら自動で列を分ける。文字サイズは固定（3.8cqw）で
@@ -866,52 +1003,80 @@ function hagakiLayout(r, forPrint){
       return col;
     });
   }
-  if(sPostalRaw){
-    /* 差出人の〒は付けない。入力に〒があっても落として、郵便番号の数字だけ出す
-       （見本・印刷・PDFとも同じ配置結果を使うので全部から消える） */
-    sender.postal = {text:sPostalRaw.replace(/^〒[\s　]*/,""),
-      x:3.5, baselineY:148-148*0.07-0.8, font:3.7, ls:0.18, ph:false};
-  }else if(!forPrint){
-    sender.postal = {text:"---‐----", x:3.5, baselineY:148-148*0.07-0.8,
-      font:3.7, ls:0.18, ph:true};
-  }
+  /* 差出人の郵便番号は、点線赤枠（見本だけのガイド）の真ん中に
+     数字を1つずつ置く。〒やハイフンは出さず数字だけにする。
+     未入力でも見本には空の点線枠を出し、印刷・PDFでは枠を刷らず
+     数字だけが同じ中心位置に残る */
+  var sBoxH = SENDER_POSTAL_BOX.w*7/5;
+  var sx = SENDER_POSTAL_BOX.left;
+  sender.postal = {
+    ph: !sPostalRaw,
+    digits: digitsOf(sPostalRaw).map(function(d,i){
+      var cx = sx + SENDER_POSTAL_BOX.w/2;
+      sx += SENDER_POSTAL_BOX.w + SENDER_POSTAL_BOX.gap
+        + (i===2 ? SENDER_POSTAL_BOX.extra : 0);
+      return {d:sPostalRaw ? d.trim() : "", cx:cx,
+        cy:SENDER_POSTAL_BOX.top+sBoxH/2, font:SENDER_POSTAL_BOX.font};
+    })
+  };
 
-  /* 宛名＋連名＋敬称 */
+  /* 宛名＋連名＋敬称
+     苗字と名前の間・名前と敬称の間に一字分ほど空ける。敬称「様」は
+     宛名と同じ大きさで、連名の敬称も宛名と同じ大きさにする。
+     宛名の書き始めは右の参考画像に寄せて少し下げる（郵便番号枠の
+     下端約16.6から約13空け、上から約20%）。敬称「様」の位置は
+     左の参考画像の高さ（前版の下端118.5）から宛名1文字分
+     （最大文字サイズ11.5）下げて固定する: 敬称の下端（字間込み）を
+     上から約88%に固定し、宛名の長さ・連名・敬称の文字数によらず
+     下端が動かないようにする（御中など2文字の敬称は上へ伸びる） */
   var hasName = String(r.name||"").trim()!=="";
   var fam = famList(r);
   var main = splitMainName(r.name, fam.length>0);
   var mainLen = Math.max(1, charLen(main.surname)+charLen(main.given));
   var mainKeisho = String(r.keisho||"様");
-  var personsTop = 20.7; /* top:14% × 148 */
-  var personsH = 82.9;   /* 高さ56% × 148。敬称の下端は下から約1/3 */
-  var personsBottom = personsTop + personsH;
+  var personsTop = 29.5;     /* 宛名の書き始め。上から約20% */
+  var personsBottom = 130.0; /* 敬称の下端（固定）。前版118.5から宛名1文字分（11.5）下げ、上から約88% */
+  var personsH = personsBottom - personsTop;
 
-  /* 宛名と連名（名前だけの方）は常に同じ文字サイズ。
-     敬称（下から約1/3に固定）と重ならない高さに収め、
-     連名が長い・多い場合は宛名と連名を一緒に縮小する */
-  var spacing = mainLen>7 ? 0.08 : 0.18;
-  var keishoFont = 6.6, mainFont = 11.5;
   var maxRenLen = fam.length
     ? Math.max.apply(null, fam.map(function(f){return charLen(f.name);})) : 0;
   var maxRenKeishoLen = fam.length
     ? Math.max.apply(null, fam.map(function(f){return charLen(f.keisho||"様");})) : 0;
-  /* 苗字部分の高さ係数（苗字の下端＝連名の開始位置） */
-  var surnameCoef = main.surnameLen>0
-    ? main.surnameLen*(1+spacing) + (main.surname?0.35:0) : 0;
-  for(var it=0; it<3; it++){
-    var avail = personsH - charLen(mainKeisho)*keishoFont*1.18 - 3.5;
-    mainFont = Math.min(11.5,
-      avail/(mainLen*(1+spacing) + (main.surname?0.35:0)));
-    if(fam.length){
-      var renAvail = personsH - maxRenKeishoLen*keishoFont*1.18 - 3.5;
-      mainFont = Math.min(mainFont,
-        renAvail/(surnameCoef + Math.max(1,maxRenLen)*(1+spacing)));
-    }
-    keishoFont = Math.max(4.6, Math.min(6.6, mainFont*0.62));
+  /* 字間 spacing と、苗字―名前・名前―敬称の間の空き groupGap（どちらも
+     文字サイズに対する倍率）。中の参考画像は字の間隔が約1.3文字分、
+     グループの空きは字間と合わせて約一字分なので、この数字にする。
+     短い宛名は字間と空きを少し広げて、敬称まで間が空きすぎないようにする */
+  var spacing = 0.28, groupGap = 0.65;
+  var surnameCoefOf = function(sp, gp){
+    return main.surnameLen>0
+      ? main.surnameLen*(1+sp) + (main.surname ? gp : 0) : 0;
+  };
+  var unitsOf = function(sp, gp){
+    /* 列全体の高さ（文字サイズの倍率）。敬称も宛名と同じ大きさで数える */
+    var mainU = mainLen*(1+sp) + (main.surname ? gp : 0) + gp
+      + charLen(mainKeisho)*(1+sp);
+    var renU = fam.length
+      ? surnameCoefOf(sp,gp) + maxRenLen*(1+sp) + gp
+        + maxRenKeishoLen*(1+sp)
+      : 0;
+    return Math.max(mainU, renU);
+  };
+  var MAX_FONT = 11.5;
+  var targetUnits = personsH/MAX_FONT;
+  for(var fi=0; fi<6 && unitsOf(spacing,groupGap)<targetUnits; fi++){
+    var deficit = targetUnits - unitsOf(spacing,groupGap);
+    var spStep = Math.min(0.58-spacing,
+      deficit*0.55/Math.max(3, mainLen+charLen(mainKeisho)));
+    var gpStep = Math.min(1.1-groupGap, deficit*0.45/2);
+    if(spStep<=0 && gpStep<=0) break;
+    spacing += Math.max(0, spStep);
+    groupGap += Math.max(0, gpStep);
   }
-  mainFont = Math.max(3.2, mainFont);
-  var renFont = mainFont; /* 連名も宛名と同じサイズ */
-  var surnameH = surnameCoef*mainFont;
+  /* 宛名・連名・敬称は常に同じ文字サイズ。長い場合は一緒に縮小する */
+  var mainFont = Math.max(3.2, Math.min(MAX_FONT, personsH/unitsOf(spacing,groupGap)));
+  var renFont = mainFont;    /* 連名も宛名と同じサイズ */
+  var keishoFont = mainFont; /* 敬称「様」も宛名と同じサイズ（連名も） */
+  var surnameH = surnameCoefOf(spacing,groupGap)*mainFont;
 
   /* 横幅と配置: 宛名＋連名＋敬称の列全体（皆々様のような敬称列も
      連名の列として含む）が、左下の差出人と右の住所に重ならない範囲に
@@ -928,14 +1093,16 @@ function hagakiLayout(r, forPrint){
   var maxW = Math.min(60, rightBound-leftBound);
   if(totalW>maxW){
     var scale = maxW/totalW;
-    mainFont*=scale; renFont*=scale; gap*=scale;
-    keishoFont=Math.max(4.2, keishoFont*scale);
-    surnameH = main.surnameLen>0
-      ? main.surnameLen*mainFont*(1+spacing) + (main.surname?mainFont*0.35:0) : 0;
+    mainFont*=scale; gap*=scale;
+    renFont = mainFont;    /* 横幅で縮めても連名は宛名と同じ大きさ */
+    keishoFont = mainFont; /* 敬称も宛名と同じ大きさのまま */
+    surnameH = surnameCoefOf(spacing,groupGap)*mainFont;
     totalW = maxW;
   }
+  /* ブロックの中心は中央より少し右（中の参考画像で宛名が
+     郵便番号の左3桁の下あたりに来る位置） */
   var personsLeft = Math.max(leftBound,
-    Math.min(50-totalW/2, rightBound-totalW));
+    Math.min(53.5-totalW/2, rightBound-totalW));
   var givenLenEff = main.surname ? charLen(main.given)
     : Math.max(1, mainLen - main.surnameLen);
 
@@ -952,8 +1119,7 @@ function hagakiLayout(r, forPrint){
       mainSegments.push({text:main.surname, top:personsTop,
         font:mainFont, ls:spacing});
       mainSegments.push({text:main.given,
-        top:personsTop + charLen(main.surname)*mainFont*(1+spacing)
-          + mainFont*0.35,
+        top:personsTop + surnameH,
         font:mainFont, ls:spacing});
     }else{
       mainSegments.push({text:main.given, top:personsTop,
@@ -962,7 +1128,7 @@ function hagakiLayout(r, forPrint){
   }
   addCol({kind:"main", width:mainFont*1.25, segments:mainSegments,
     keisho:(hasName||!forPrint) ? mainKeisho : null,
-    keishoTop:personsBottom - charLen(mainKeisho)*keishoFont*1.18});
+    keishoTop:personsBottom - charLen(mainKeisho)*keishoFont*(1+spacing)});
   fam.forEach(function(f){
     /* 連名は苗字の隣ではなく、名前の隣（苗字の下）から始まる。
        文字サイズは宛名と同じで、短い連名は字間を広げて名前の高さにそろえる */
@@ -977,7 +1143,7 @@ function hagakiLayout(r, forPrint){
       segments:[{text:f.name, top:personsTop+surnameH,
         font:renFont, ls:renSpacing}],
       keisho:f.keisho||"様",
-      keishoTop:personsBottom - charLen(f.keisho||"様")*keishoFont*1.18});
+      keishoTop:personsBottom - charLen(f.keisho||"様")*keishoFont*(1+spacing)});
   });
 
   return {
@@ -987,7 +1153,7 @@ function hagakiLayout(r, forPrint){
     persons:{left:personsLeft, totalW:totalW, gap:gap, top:personsTop,
       bottom:personsBottom, cols:personCols, hasName:hasName, main:main,
       mainFont:mainFont, renFont:renFont, keishoFont:keishoFont,
-      spacing:spacing, surnameH:surnameH}
+      spacing:spacing, groupGap:groupGap, surnameH:surnameH}
   };
 }
 function hagakiHTML(r, forPrint){
@@ -997,9 +1163,15 @@ function hagakiHTML(r, forPrint){
   var boxes = L.postalDigits.map(function(p){
     return '<div class="box">'+esc(p.d)+'</div>';
   }).join("");
-  var addr = L.addrLines.map(function(a){return addrHTML(a);}).join("<br>");
+  /* 住所の列は hagakiLayout の列そのまま（右上詰め・左下詰めの位置も含む） */
+  var addr = L.addrCols.map(function(c){
+    return '<div class="addr-col" style="left:'+r2(c.cx)+'cqw;top:'+r2(c.top)+
+      'cqw;font-size:'+r2(c.font)+'cqw;letter-spacing:'+c.ls+'em">'+escAddrText(c.text)+'</div>';
+  }).join("");
   var P = L.persons;
-  var keishoStyle=' style="font-size:'+r2(P.keishoFont)+'cqw"';
+  /* 敬称は宛名と同じ大きさ・同じ字間（PDFの描画命令も同じ数字） */
+  var keishoStyle=' style="font-size:'+r2(P.keishoFont)+'cqw;letter-spacing:'+
+    (Math.round(P.spacing*1000)/1000)+'em"';
   var persons = P.cols.map(function(col){
     var nameHTML;
     if(col.kind==="main"){
@@ -1010,7 +1182,8 @@ function hagakiHTML(r, forPrint){
       }else if(P.main.surname){
         nameHTML = '<div class="pname" style="font-size:'+r2(P.mainFont)+'cqw;letter-spacing:'+P.spacing+'em">'+
           '<span class="surname">'+esc(P.main.surname)+'</span>'+
-          '<span class="given">'+esc(P.main.given)+'</span></div>';
+          '<span class="given" style="margin-inline-start:'+
+            (Math.round(P.groupGap*1000)/1000)+'em">'+esc(P.main.given)+'</span></div>';
       }else{
         nameHTML = '<div class="pname" style="font-size:'+r2(P.mainFont)+'cqw;letter-spacing:'+P.spacing+'em">'+
           esc(P.main.given)+'</div>';
@@ -1035,12 +1208,13 @@ function hagakiHTML(r, forPrint){
           '" style="font-size:'+r2(c.font)+'cqw'+extra+'">'+esc(c.text)+'</div>';
       }).join("")+'</div>';
   }
-  var senderPostalHTML = L.sender.postal
-    ? '<div class="sender-postal'+(L.sender.postal.ph?" ph":"")+'">'+
-      esc(L.sender.postal.text)+'</div>' : "";
-  return '<div class="postal">'+boxes+'</div>'+
-         '<div class="addr-v" style="font-size:'+L.addrFont+'cqw">'+addr+'</div>'+
+  var senderPostalHTML = '<div class="sender-postal">'+
+    L.sender.postal.digits.map(function(p){
+      return '<div class="sbox">'+esc(p.d)+'</div>';
+    }).join("")+'</div>';
+  return '<div class="postal">'+boxes+'</div>'+addr+
          '<div class="persons" style="left:'+r2(P.left)+'cqw;width:'+r2(P.totalW)+
+           'cqw;top:'+r2(P.top)+'cqw;height:'+r2(P.bottom-P.top)+
            'cqw;right:auto;gap:'+r2(P.gap)+'cqw">'+persons+'</div>'+
          senderHTML + senderPostalHTML;
 }
@@ -1695,9 +1869,44 @@ document.getElementById("csvFile").addEventListener("change",function(e){
   if(f) loadCSV();
 });
 
-/* ---------- 宛先リセット（差出人は残す・確認ダイアログ付き） ---------- */
+/* ---------- 全部消す／見本に戻す（確認ダイアログ付き） ---------- */
 var resetModal=document.getElementById("resetModal");
+var resetModalMode="delete"; /* "delete"=全部消す / "sample"=見本に戻す */
+function isSampleData(){
+  if(state.recipients.length!==1) return false;
+  var r=state.recipients[0];
+  return r.name===dummy.name && (r.keisho||"様")===dummy.keisho
+    && famList(r).length===0 && r.postal===dummy.postal
+    && r.addr1===dummy.addr1 && r.addr2===dummy.addr2
+    && state.sender.postal===dummySender.postal
+    && state.sender.addr===dummySender.addr
+    && state.sender.name1===dummySender.name1
+    && !String(state.sender.name2||"").trim();
+}
+function resetToSample(){
+  /* 見本デフォルト（山田 太郎様＋差出人 田中　二郎・404号室）に戻す */
+  state.recipients=[sampleRecipient()];
+  state.sender=sampleSender();
+  state.kanji=true;
+  state.preview=0;
+  state.sourceHeader=null; state.sourceMap=null; state.sourcePreamble=[];
+  document.getElementById("kanjiToggle").checked=true;
+  document.getElementById("sPostal").value=state.sender.postal;
+  document.getElementById("sAddr").value=state.sender.addr;
+  document.getElementById("sName1").value=state.sender.name1;
+  document.getElementById("sName2").value=state.sender.name2;
+  document.getElementById("search").value="";
+  document.getElementById("fileName").textContent="まだ選んでいません";
+  document.getElementById("loadResult").className="loadresult";
+  document.getElementById("colMap").classList.remove("show");
+  var det=document.getElementById("loadDetails"); det.hidden=true; det.open=false;
+  refresh();
+  showMsg("csvMsg","見本に戻しました：山田 太郎様／差出人 田中　二郎（宛先と同じ住所で404号室）。");
+}
 document.getElementById("resetRecipientsBtn").addEventListener("click",function(){
+  resetModalMode="delete";
+  document.getElementById("resetModalTitle").textContent="宛先と差出人を全部消しますか？";
+  document.getElementById("confirmResetBtn").textContent="全部消す";
   document.getElementById("resetModalText").textContent=
     "この端末に保存された宛先 "+state.recipients.length+" 件と差出人を全部消します。消した内容は元に戻せません（CSVを読み直せば宛先は取り込み直せます）。";
   resetModal.classList.add("show");
@@ -1711,6 +1920,7 @@ resetModal.addEventListener("click",function(e){
 });
 document.getElementById("confirmResetBtn").addEventListener("click",function(){
   resetModal.classList.remove("show");
+  if(resetModalMode==="sample"){ resetToSample(); return; }
   state.recipients=[]; state.sender={postal:"",addr:"",name1:"",name2:""}; state.preview=0;
   state.sourceHeader=null; state.sourceMap=null; state.sourcePreamble=[];
   document.getElementById("sPostal").value="";
@@ -1718,7 +1928,7 @@ document.getElementById("confirmResetBtn").addEventListener("click",function(){
   document.getElementById("sName1").value="";
   document.getElementById("sName2").value="";
   document.getElementById("search").value="";
-  try{localStorage.removeItem(LS_KEY);}catch(e){}
+  try{localStorage.removeItem(LS_KEY);localStorage.removeItem("nengajo-atena-v1");}catch(e){}
   document.getElementById("loadResult").className="loadresult";
   document.getElementById("colMap").classList.remove("show");
   var det=document.getElementById("loadDetails"); det.hidden=true; det.open=false;
@@ -1735,15 +1945,59 @@ function downloadBlob(name,blob){
 function download(name,text){
   downloadBlob(name,new Blob(["\uFEFF"+text],{type:"text/csv;charset=utf-8"}));
 }
+/* 保存場所・新規／上書きの選択。
+   File System Access API（showSaveFilePicker）が使えるブラウザでは、
+   保存ダイアログで保存先とファイル名を選べる。既存ファイルを選べば
+   上書き、新しい名前を付ければ新規保存になる（上書きの確認は
+   ブラウザ側が出す）。
+   使えない端末・ブラウザ（iPadのSafariなど）や、埋め込み表示で
+   ダイアログが開けない場合は、通常のダウンロードに落とす。その場合
+   保存場所はブラウザ／端末の設定に従い、同名ファイルは上書きされず
+   名前の後ろに番号が付くことがある（ページ側では選べない）。
+   戻り値: {mode:"picker"|"download"|"cancelled", name:保存した名前} */
+function saveBlobChoosingLocation(name,blob){
+  if(typeof window.showSaveFilePicker!=="function"){
+    downloadBlob(name,blob);
+    return Promise.resolve({mode:"download",name:name});
+  }
+  var pickerStarted=Date.now();
+  return window.showSaveFilePicker({
+    suggestedName:name,
+    startIn:"downloads",
+    types:[{description:"CSVファイル",accept:{"text/csv":[".csv"]}}]
+  }).then(function(handle){
+    return handle.createWritable().then(function(writable){
+      return writable.write(blob).then(function(){return writable.close();});
+    }).then(function(){
+      return {mode:"picker",name:handle.name||name};
+    });
+  }).catch(function(err){
+    /* 本人がダイアログでキャンセルした場合は保存しない。
+       ただし埋め込み表示などでダイアログ自体が開けず即座に
+       AbortError になる環境では、キャンセル扱いにすると
+       エクスポートできなくなってしまうため、ごく短時間での
+       中止は「選べない環境」としてダウンロードに落とす */
+    if(err && err.name==="AbortError" && Date.now()-pickerStarted>=350)
+      return {mode:"cancelled",name:name};
+    /* ダイアログが開けない・書き込めない場合はダウンロードで渡す */
+    downloadBlob(name,blob);
+    return {mode:"download",name:name};
+  });
+}
 document.getElementById("sampleCsvBtn").addEventListener("click",function(){
   download("atena_dummy.csv",
     "グループ,宛先,フリガナ,敬称,家族1,敬称家族1,家族2,敬称家族2,家族3,敬称家族3,家族4,敬称家族4,家族5,敬称家族5,郵便番号,住所1,住所2,TEL1,TEL2,FAX,mail,メモ1,メモ2\n"+
-    "見本,山田 太郎,ヤマダ タロウ,様,花子,様,一郎,様,,,,,,,000-0000,○○県○○市○○町1-2-3,見本マンション101号室,000-0000-0000,,,taro@example.invalid,見本メモ1,見本メモ2\n"+
+    "見本,山田 太郎,ヤマダ タロウ,様,,,,,,,,,,,000-0000,○○県○○市○○町1-2-3,見本マンション101号室,000-0000-0000,,,taro@example.invalid,見本メモ1,見本メモ2\n"+
     "見本,佐藤 次郎,サトウ ジロウ,様,三郎,様,,,,,,,,,000-0001,○○県○○市△△町4-5-6,,000-0000-0001,,,,メモだけ残るか確認用,\n");
 });
 /* エクスポート: 元の列名・順序のまま、保持したメモ・TEL等も含めて書き出す。
-   新規追記分・編集分も入り、削除した分は出ない */
+   新規追記分・編集分も入り、削除した分は出ない。
+   保存場所を選べるブラウザでは保存ダイアログで保存先・ファイル名を
+   選べる（既存ファイルで上書き、新しい名前で新規）。選べない場合は
+   通常のダウンロードになる（saveBlobChoosingLocation 参照） */
+var exportBusy=false;
 function exportCSV(){
+  if(exportBusy) return;
   if(!state.recipients.length){
     showMsg("exportMsg","エクスポートする宛先がありません。CSVを読み込むか、新規で追記してください。",true);
     return;
@@ -1753,18 +2007,33 @@ function exportCSV(){
   var d=new Date();
   var ymd=d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2);
   var filename="住所録_"+ymd+".csv";
-  var note="";
+  var note="", blob;
   if(enc==="shift_jis"){
     var encoded=encodeShiftJIS(text);
-    downloadBlob(filename,new Blob([encoded.bytes],{type:"text/csv;charset=shift_jis"}));
+    blob=new Blob([encoded.bytes],{type:"text/csv;charset=shift_jis"});
     if(encoded.missing)
       note="（Shift_JISにない文字 "+encoded.missing+" 文字は「?」になりました。UTF-8でも書き出せます）";
   }else{
-    download(filename,text);
+    blob=new Blob(["\uFEFF"+text],{type:"text/csv;charset=utf-8"});
   }
-  var msg="エクスポートしました："+filename+"（全"+state.recipients.length+"件／"+
-    (enc==="shift_jis"?"Shift_JIS":"UTF-8")+"）。元の列名・順序のまま、メモ・TELなども含んでいます。"+note;
-  showMsg("exportMsg",msg);
+  var count=state.recipients.length;
+  exportBusy=true;
+  saveBlobChoosingLocation(filename,blob).then(function(res){
+    exportBusy=false;
+    if(res.mode==="cancelled"){
+      showMsg("exportMsg","エクスポートをキャンセルしました。ファイルは保存されていません。");
+      return;
+    }
+    var how=res.mode==="picker"
+      ? "選んだ保存先に保存しました（既存ファイルを選んだ場合は上書き、新しい名前の場合は新規保存です）。"
+      : "この端末・ブラウザでは保存場所を選べないため、通常のダウンロードで保存しました（保存場所はブラウザ／端末の設定に従い、同名ファイルは上書きされず名前の後ろに番号が付くことがあります）。";
+    showMsg("exportMsg","エクスポートしました："+res.name+"（全"+count+"件／"+
+      (enc==="shift_jis"?"Shift_JIS":"UTF-8")+"）。"+how+
+      "元の列名・順序のまま、メモ・TELなども含んでいます。"+note);
+  }).catch(function(){
+    exportBusy=false;
+    showMsg("exportMsg","エクスポートに失敗しました。もう一度お試しください。",true);
+  });
 }
 document.querySelectorAll(".export-btn").forEach(function(b){
   b.addEventListener("click",exportCSV);
@@ -1969,11 +2238,23 @@ document.getElementById("kanjiToggle").addEventListener("change",function(e){
   state.kanji=e.target.checked; renderPreview(); save();
 });
 document.getElementById("resetPreviewBtn").addEventListener("click",function(){
-  state.kanji=true;
-  document.getElementById("kanjiToggle").checked=true;
-  var first=state.recipients.findIndex(function(r){return r.checked;});
-  state.preview=first>=0?first:0;
-  renderList(); renderPreview(); save();
+  /* 見本リセット: デフォルトの山田 太郎様＋差出人 田中　二郎に戻す。
+     今の宛先・差出人がある場合は、消える前に確認を出す */
+  var senderEmpty=!String(state.sender.postal||"").trim()
+    && !String(state.sender.addr||"").trim()
+    && !String(state.sender.name1||"").trim()
+    && !String(state.sender.name2||"").trim();
+  if(isSampleData() || (!state.recipients.length && senderEmpty)){
+    resetToSample();
+    return;
+  }
+  resetModalMode="sample";
+  document.getElementById("resetModalTitle").textContent="見本に戻しますか？";
+  document.getElementById("confirmResetBtn").textContent="見本に戻す";
+  document.getElementById("resetModalText").textContent=
+    "今の宛先 "+state.recipients.length+" 件と差出人を、見本（山田 太郎様／差出人 田中　二郎・404号室）に置き換えます。消えた内容は元に戻せません。必要な場合は、先にエクスポート（CSVで書き出す）してください。";
+  resetModal.classList.add("show");
+  document.getElementById("cancelResetBtn").focus();
 });
 
 /* ---------- PDF書き出し ----------
@@ -1982,7 +2263,8 @@ document.getElementById("resetPreviewBtn").addEventListener("click",function(){
    （単位mm＝cqw）で1件ずつキャンバスに描き、JPEG画像としてPDFに埋め込む。
    郵便番号・差出人も同じ配置結果から描くので、見本に出ているものは
    PDFにも入る。
-   ページははがき実寸 100×148mm、郵便番号の赤枠は刷らない（実物にあるため）。 */
+   ページははがき実寸 100×148mm、郵便番号の赤枠（宛先側・差出人側とも）
+   は刷らない（実物にあるため）。 */
 function pdfOps(r){
   /* 配置は見本と共通の hagakiLayout から取る。郵便番号・差出人・住所・
      宛名・連名・敬称の全部をここで描画命令にする */
@@ -1993,20 +2275,22 @@ function pdfOps(r){
     if(p.d) ops.push({t:"c", text:p.d, x:p.cx, y:p.cy,
       font:p.font, bold:true, gothic:true});
   });
-  /* 住所（右側・縦書き） */
+  /* 住所（右側・縦書き）。アルファベットは見本と同じく正立させる */
   L.addrCols.forEach(function(c){
-    ops.push({t:"v", text:c.text, x:c.cx, y:c.top, font:c.font, ls:c.ls});
+    ops.push({t:"v", text:c.text, x:c.cx, y:c.top, font:c.font, ls:c.ls,
+      uprightLatin:true});
   });
   /* 差出人（住所の列・名前2人・郵便番号の数字だけ。見本の薄文字は出さない） */
   L.sender.cols.forEach(function(c){
     if(!c.ph) ops.push({t:"v", text:c.text, x:c.cx, y:c.top,
       font:c.font, ls:c.ls, bold:c.bold});
   });
-  if(L.sender.postal && !L.sender.postal.ph){
-    ops.push({t:"h", text:L.sender.postal.text, x:L.sender.postal.x,
-      y:L.sender.postal.baselineY, font:L.sender.postal.font,
-      ls:L.sender.postal.ls, gothic:true});
-  }
+  /* 差出人の郵便番号（数字だけ。点線赤枠は見本のガイドなので描かない。
+     中心位置は見本の枠と共通） */
+  L.sender.postal.digits.forEach(function(p){
+    if(p.d) ops.push({t:"c", text:p.d, x:p.cx, y:p.cy,
+      font:p.font, gothic:true});
+  });
   /* 宛名＋連名＋敬称 */
   L.persons.cols.forEach(function(col){
     col.segments.forEach(function(seg){
@@ -2014,13 +2298,15 @@ function pdfOps(r){
         font:seg.font, ls:seg.ls, bold:true});
     });
     if(col.keisho){
+      /* 敬称は宛名と同じ大きさ・同じ字間（見本・印刷と共通の数字） */
       ops.push({t:"v", text:col.keisho, x:col.cx, y:col.keishoTop,
-        font:L.persons.keishoFont, ls:0.18, bold:true});
+        font:L.persons.keishoFont, ls:L.persons.spacing, bold:true});
     }
   });
   return ops;
 }
 /* 縦書きの見本で横倒しになる文字は、PDFのキャンバスでも90°回して描く。
+   宛先住所のアルファベットだけは見本で正立させるので回さない。
    ハイフン-もここに入るので、見本と同じ短い縦棒になる。
    全角－・マイナス−も念のため入れる（住所では半角-に統一済みだが、
    名前など他の縦書きに混ざっても見本と食い違わないように） */
@@ -2053,7 +2339,8 @@ function drawPdfPage(r,pxPerMm){
       Array.from(op.text).forEach(function(c,i){
         if(c===" "||c==="　") return;
         var cx=op.x*pxPerMm, cy=(op.y+adv*(i+0.5))*pxPerMm;
-        if(PDF_ROTATE.indexOf(c)>=0||/[A-Za-z0-9]/.test(c)){
+        if(PDF_ROTATE.indexOf(c)>=0||/[0-9]/.test(c)
+           ||(!op.uprightLatin&&/[A-Za-z]/.test(c))){
           ctx.save(); ctx.translate(cx,cy); ctx.rotate(Math.PI/2);
           ctx.fillText(c,0,0); ctx.restore();
         }else{
