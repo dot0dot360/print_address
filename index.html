@@ -35,6 +35,10 @@ aside.preview-col{position:sticky;top:76px;margin-top:44px;min-width:0}
 .preview-addr{color:var(--sub);font-size:14.5px;line-height:1.7;word-break:break-all}
 /* 左右ボタンと件数は見本の最上部に固定。宛名・住所の長さで上下しない */
 .preview-nav{display:flex;gap:8px;margin:0 0 12px}
+.sample-note{grid-column:1/-1;background:var(--yellow);color:#141414;border:3px solid #141414;
+  padding:10px 12px;margin:0 0 12px;font-weight:800;line-height:1.65;font-size:14.5px}
+.sample-note[hidden]{display:none}
+.sample-note .btn{display:block;width:100%;margin-top:8px}
 .preview-nav .btn.small{flex:1;min-height:48px}
 @media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr) 340px;gap:0 24px}}
 @media(max-width:720px){
@@ -499,6 +503,10 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
         <span class="pttl">はがき見本</span>
         <span class="pcount" id="previewCounter">0 / 0</span>
       </div>
+      <div class="sample-note" id="sampleNote" hidden>
+        見本表示中です。読み込んだ宛先・チェック・差出人はそのまま残っています。PDF・印刷・エクスポートも読み込んだ宛先のままです。
+        <button type="button" class="btn dark small" id="sampleReturnBtn">元の宛先に戻る</button>
+      </div>
       <div class="preview-nav">
         <button type="button" class="btn plain small" id="prevBtn">← 前の宛先</button>
         <button type="button" class="btn plain small" id="nextBtn">次の宛先 →</button>
@@ -526,7 +534,7 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
   </div><!-- /layout -->
 
   <footer>
-    2026-12-31版24（宛先住所のアルファベットを横向きにせず、1文字ずつ正立させて縦に並べました。敬称「様」は前版から宛名1文字分下げて固定し、宛先住所の下限は差出人の郵便番号枠の上端までにしました）
+    2026-12-31版25（見本リセットは見本表示だけに切り替わり、読み込んだCSVの宛先・チェック・編集内容・差出人は消えません。「元の宛先に戻る」で元の表示に戻れます）
     <div class="barcode" aria-hidden="true"></div>
   </footer>
 </div>
@@ -548,7 +556,7 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
 "use strict";
 var LS_KEY = "nengajo-atena-20261230";
 
-/* 見本のデフォルト。初回表示と「見本リセット」でこの形に戻る。
+/* 見本のデフォルト。初回表示と「見本リセット」の見本表示で使う。
    宛先は山田 太郎様（101号室）、差出人は田中　二郎で、
    住所は宛先と同じで404号室。郵便番号も宛先と同じ000-0000 */
 var dummy = {
@@ -633,6 +641,7 @@ function normalizeSender(s){
 var pdfWarned = false;      /* 宛名なし警告を一度出したか（PDF） */
 var printWarned = false;    /* 宛名なし警告を一度出したか（直接印刷） */
 var pdfBusy = false;
+var samplePreview = false; /* 見本表示中か。表示だけの切り替えで、宛先・差出人のデータは触らない */
 
 function save(){
   try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
@@ -889,7 +898,7 @@ var POSTAL_BOX = {w:7.4, gap:0.95, extra:2.4, right:95, top:148*0.042, font:5.4}
 /* 差出人の郵便番号の点線赤枠（見本だけのガイド）。CSSの .sender-postal
    .sbox と同じ寸法で、数字の中心は見本・印刷・PDFで共通に使う */
 var SENDER_POSTAL_BOX = {w:3.9, gap:0.35, extra:1.0, left:3.5, top:SENDER_POSTAL_TOP, font:3.4};
-function hagakiLayout(r, forPrint){
+function hagakiLayout(r, forPrint, senderOverride){
   /* 郵便番号: 見本の赤枠（.postal .box）と同じ位置・大きさ。
      印刷・PDFでは枠を刷らず（実物にあるため）、数字だけを枠の中心に置く */
   var boxH = POSTAL_BOX.w*7/5;
@@ -950,7 +959,7 @@ function hagakiLayout(r, forPrint){
      実データの幅・高さ（cqw）も返し、宛名ブロックが重ならないよう
      宛名側の配置計算に使う。未入力の薄い見本は、差出人が全くの
      空のときだけ出す（部分入力時に見本の列で配置がずれないように） */
-  var s = state.sender;
+  var s = senderOverride || state.sender; /* 見本表示では見本の差出人を渡す。印刷・PDFは実データの差出人 */
   var sPostalRaw = String(s.postal||"").trim();
   var S_ADDR_FONT = 3.8, S_NAME_FONT = 5.5, S_MAX_PER_COL = 16;
   var sAddrCols = [];
@@ -1156,9 +1165,9 @@ function hagakiLayout(r, forPrint){
       spacing:spacing, groupGap:groupGap, surnameH:surnameH}
   };
 }
-function hagakiHTML(r, forPrint){
+function hagakiHTML(r, forPrint, senderOverride){
   /* 見本・印刷用HTML。配置の数字は hagakiLayout から取る（PDFと共通） */
-  var L = hagakiLayout(r, forPrint);
+  var L = hagakiLayout(r, forPrint, senderOverride);
   var r2=function(v){return Math.round(v*100)/100;};
   var boxes = L.postalDigits.map(function(p){
     return '<div class="box">'+esc(p.d)+'</div>';
@@ -1221,12 +1230,39 @@ function hagakiHTML(r, forPrint){
 function renderPreview(){
   var host = document.getElementById("previewHost");
   var sel = document.getElementById("previewSelect");
-  sel.innerHTML = state.recipients.map(function(r,i){
-    return '<option value="'+i+'">'+esc((i+1)+". "+(r.name||"（名前なし）")+(r.keisho||""))+'</option>';
-  }).join("");
   if(state.preview>=state.recipients.length) state.preview = Math.max(0,state.recipients.length-1);
   if(state.preview<0) state.preview = 0;
-  sel.value = String(state.preview);
+  sel.innerHTML = (samplePreview?'<option value="-1">見本（山田 太郎様）</option>':"")+
+    state.recipients.map(function(r,i){
+      return '<option value="'+i+'">'+esc((i+1)+". "+(r.name||"（名前なし）")+(r.keisho||""))+'</option>';
+    }).join("");
+  sel.value = samplePreview?"-1":String(state.preview);
+  document.getElementById("sampleNote").hidden=!samplePreview;
+  document.getElementById("resetPreviewBtn").textContent=
+    samplePreview?"元の宛先に戻る":"見本リセット";
+  if(samplePreview){
+    /* 見本表示: 山田 太郎様（101号室）＋差出人 田中　二郎（404号室）だけを描く。
+       state.recipients / state.sender は一切触らないので、戻れば読み込んだ
+       CSVの宛先・チェック・編集内容・差出人がそのまま見える */
+    document.getElementById("previewCounter").textContent="見本";
+    document.getElementById("prevBtn").disabled=true;
+    document.getElementById("nextBtn").disabled=true;
+    /* 見本は漢数字表示で描く。ただし設定自体は変えないので、
+       戻った後の住所表示は元の設定のまま */
+    var prevKanji=state.kanji; state.kanji=true;
+    host.innerHTML='<div class="hagaki">'+
+      hagakiHTML(sampleRecipient(),false,sampleSender())+'</div>';
+    state.kanji=prevKanji;
+    var sNameEl=document.getElementById("previewName");
+    sNameEl.textContent="見本　山田 太郎 様";
+    sNameEl.className="preview-name";
+    document.getElementById("previewAddr").textContent=
+      "〒000-0000　○○県○○市○○町1-2-3 見本マンション101号室／差出人 田中　二郎（404号室）";
+    var sToggle=document.getElementById("toggleCheckBtn");
+    sToggle.disabled=true;
+    sToggle.textContent="見本表示中（チェック変更不可）";
+    return;
+  }
   document.getElementById("previewCounter").textContent =
     state.recipients.length ? (state.preview+1)+" / "+state.recipients.length : "0 / 0";
   document.getElementById("prevBtn").disabled = state.preview<=0;
@@ -1253,6 +1289,7 @@ function renderPreview(){
 }
 function selectRecipient(i){
   if(i<0||i>=state.recipients.length) return;
+  samplePreview=false;
   state.preview=i;
   renderList(); renderPreview(); save();
 }
@@ -1284,7 +1321,7 @@ function renderList(){
     if(ex.fax) meta.push("FAX："+esc(ex.fax));
     if(ex.mail) meta.push("mail："+esc(ex.mail));
     if(ex.memo1||ex.memo2) meta.push("メモ："+esc([ex.memo1,ex.memo2].filter(Boolean).join(" / ")));
-    html += '<div class="card'+(r.checked?"":" off")+(i===state.preview?" sel":"")+'" data-i="'+i+'">'+
+    html += '<div class="card'+(r.checked?"":" off")+(!samplePreview&&i===state.preview?" sel":"")+'" data-i="'+i+'">'+
       '<div class="head">'+
         '<label class="pick"><input type="checkbox" class="pickbox" '+(r.checked?"checked":"")+'><span>印刷</span></label>'+
         '<div class="who">'+
@@ -1851,6 +1888,7 @@ function loadCSV(){
     state.sourceMap=res.sourceMap;
     state.sourcePreamble=res.sourcePreamble||[];
     state.preview=0;
+    samplePreview=false;
     document.getElementById("search").value="";
     refresh();
     document.getElementById("csvMsg").className="msg";
@@ -1869,42 +1907,9 @@ document.getElementById("csvFile").addEventListener("change",function(e){
   if(f) loadCSV();
 });
 
-/* ---------- 全部消す／見本に戻す（確認ダイアログ付き） ---------- */
+/* ---------- 全部消す（確認ダイアログ付き） ---------- */
 var resetModal=document.getElementById("resetModal");
-var resetModalMode="delete"; /* "delete"=全部消す / "sample"=見本に戻す */
-function isSampleData(){
-  if(state.recipients.length!==1) return false;
-  var r=state.recipients[0];
-  return r.name===dummy.name && (r.keisho||"様")===dummy.keisho
-    && famList(r).length===0 && r.postal===dummy.postal
-    && r.addr1===dummy.addr1 && r.addr2===dummy.addr2
-    && state.sender.postal===dummySender.postal
-    && state.sender.addr===dummySender.addr
-    && state.sender.name1===dummySender.name1
-    && !String(state.sender.name2||"").trim();
-}
-function resetToSample(){
-  /* 見本デフォルト（山田 太郎様＋差出人 田中　二郎・404号室）に戻す */
-  state.recipients=[sampleRecipient()];
-  state.sender=sampleSender();
-  state.kanji=true;
-  state.preview=0;
-  state.sourceHeader=null; state.sourceMap=null; state.sourcePreamble=[];
-  document.getElementById("kanjiToggle").checked=true;
-  document.getElementById("sPostal").value=state.sender.postal;
-  document.getElementById("sAddr").value=state.sender.addr;
-  document.getElementById("sName1").value=state.sender.name1;
-  document.getElementById("sName2").value=state.sender.name2;
-  document.getElementById("search").value="";
-  document.getElementById("fileName").textContent="まだ選んでいません";
-  document.getElementById("loadResult").className="loadresult";
-  document.getElementById("colMap").classList.remove("show");
-  var det=document.getElementById("loadDetails"); det.hidden=true; det.open=false;
-  refresh();
-  showMsg("csvMsg","見本に戻しました：山田 太郎様／差出人 田中　二郎（宛先と同じ住所で404号室）。");
-}
 document.getElementById("resetRecipientsBtn").addEventListener("click",function(){
-  resetModalMode="delete";
   document.getElementById("resetModalTitle").textContent="宛先と差出人を全部消しますか？";
   document.getElementById("confirmResetBtn").textContent="全部消す";
   document.getElementById("resetModalText").textContent=
@@ -1920,8 +1925,7 @@ resetModal.addEventListener("click",function(e){
 });
 document.getElementById("confirmResetBtn").addEventListener("click",function(){
   resetModal.classList.remove("show");
-  if(resetModalMode==="sample"){ resetToSample(); return; }
-  state.recipients=[]; state.sender={postal:"",addr:"",name1:"",name2:""}; state.preview=0;
+  state.recipients=[]; state.sender={postal:"",addr:"",name1:"",name2:""}; state.preview=0; samplePreview=false;
   state.sourceHeader=null; state.sourceMap=null; state.sourcePreamble=[];
   document.getElementById("sPostal").value="";
   document.getElementById("sAddr").value="";
@@ -2029,7 +2033,7 @@ function exportCSV(){
       : "この端末・ブラウザでは保存場所を選べないため、通常のダウンロードで保存しました（保存場所はブラウザ／端末の設定に従い、同名ファイルは上書きされず名前の後ろに番号が付くことがあります）。";
     showMsg("exportMsg","エクスポートしました："+res.name+"（全"+count+"件／"+
       (enc==="shift_jis"?"Shift_JIS":"UTF-8")+"）。"+how+
-      "元の列名・順序のまま、メモ・TELなども含んでいます。"+note);
+      "元の列名・順序のまま、メモ・TELなども含んでいます。"+(samplePreview?"見本表示中でも、エクスポートは読み込んだ宛先のままです。":"")+note);
   }).catch(function(){
     exportBusy=false;
     showMsg("exportMsg","エクスポートに失敗しました。もう一度お試しください。",true);
@@ -2090,6 +2094,7 @@ document.getElementById("list").addEventListener("click",function(e){
       extra:extra
     };
     state.preview=i;
+    samplePreview=false;
     refresh();
   }else if(!e.target.closest("button,input,textarea,select,label,a,.editform")){
     selectRecipient(i);
@@ -2101,6 +2106,7 @@ document.getElementById("list").addEventListener("change",function(e){
   var i=Number(card.getAttribute("data-i"));
   state.recipients[i].checked=e.target.checked;
   state.preview=i;
+  samplePreview=false;
   refresh();
 });
 document.getElementById("search").addEventListener("input",renderList);
@@ -2179,6 +2185,7 @@ document.getElementById("addNewBtn").addEventListener("click",function(){
   };
   state.recipients.push(recipient);
   state.preview=state.recipients.length-1;
+  samplePreview=false;
   document.getElementById("search").value="";
   refresh();
   clearNewForm();
@@ -2198,13 +2205,15 @@ document.getElementById("addNewBtn").addEventListener("click",function(){
       name1:document.getElementById("sName1").value.trim(),
       name2:document.getElementById("sName2").value.trim()
     };
+    samplePreview=false; /* 差出人を編集したら実データの表示に戻す */
     renderPreview(); save();
   });
 });
 
 /* ---------- 見本 ---------- */
 document.getElementById("previewSelect").addEventListener("change",function(e){
-  state.preview=Number(e.target.value); renderPreview(); save();
+  /* 見本表示中に宛先を選んだら、見本を抜けてその宛先に戻る */
+  selectRecipient(Number(e.target.value));
 });
 document.getElementById("prevBtn").addEventListener("click",function(){selectRecipient(state.preview-1);});
 document.getElementById("nextBtn").addEventListener("click",function(){selectRecipient(state.preview+1);});
@@ -2218,6 +2227,7 @@ document.addEventListener("keydown",function(e){
   var t=e.target;
   if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable)) return;
   if(resetModal.classList.contains("show")) return;
+  if(isArrow&&samplePreview) return; /* 見本表示中は矢印で宛先を切り替えない */
   e.preventDefault();
   if(isNum){
     if(e.key==="1"){ scrollToId("sec-csv"); }
@@ -2237,24 +2247,19 @@ document.getElementById("toggleCheckBtn").addEventListener("click",function(){
 document.getElementById("kanjiToggle").addEventListener("change",function(e){
   state.kanji=e.target.checked; renderPreview(); save();
 });
+function setSamplePreview(on){
+  /* 見本リセット: 見本表示（山田 太郎様＋差出人 田中　二郎・404号室）に
+     切り替えるだけ。読み込んだCSVの宛先一覧・チェック状態・編集内容・
+     差出人は消さずに残し、「元の宛先に戻る」で元の表示に戻れる。
+     PDF・印刷・エクスポートは見本表示中でも実データのまま */
+  samplePreview=on;
+  renderList(); renderPreview(); save();
+}
 document.getElementById("resetPreviewBtn").addEventListener("click",function(){
-  /* 見本リセット: デフォルトの山田 太郎様＋差出人 田中　二郎に戻す。
-     今の宛先・差出人がある場合は、消える前に確認を出す */
-  var senderEmpty=!String(state.sender.postal||"").trim()
-    && !String(state.sender.addr||"").trim()
-    && !String(state.sender.name1||"").trim()
-    && !String(state.sender.name2||"").trim();
-  if(isSampleData() || (!state.recipients.length && senderEmpty)){
-    resetToSample();
-    return;
-  }
-  resetModalMode="sample";
-  document.getElementById("resetModalTitle").textContent="見本に戻しますか？";
-  document.getElementById("confirmResetBtn").textContent="見本に戻す";
-  document.getElementById("resetModalText").textContent=
-    "今の宛先 "+state.recipients.length+" 件と差出人を、見本（山田 太郎様／差出人 田中　二郎・404号室）に置き換えます。消えた内容は元に戻せません。必要な場合は、先にエクスポート（CSVで書き出す）してください。";
-  resetModal.classList.add("show");
-  document.getElementById("cancelResetBtn").focus();
+  setSamplePreview(!samplePreview);
+});
+document.getElementById("sampleReturnBtn").addEventListener("click",function(){
+  setSamplePreview(false);
 });
 
 /* ---------- PDF書き出し ----------
@@ -2451,7 +2456,7 @@ document.getElementById("pdfBtn").addEventListener("click",function(){
       setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},10000);
       pdfBusy=false; btn.disabled=false;
       btn.textContent="☑ "+targets.length+"件をPDFで書き出す";
-      showMsg("pdfMsg","PDFを書き出しました（"+targets.length+"件）。",false,true);
+      showMsg("pdfMsg","PDFを書き出しました（"+targets.length+"件）。"+(samplePreview?"見本表示中でも、PDFは読み込んだ宛先で作っています。":""),false,true);
     }).catch(function(err){
       pdfBusy=false; btn.disabled=false;
       btn.textContent="☑ "+targets.length+"件をPDFで書き出す";
