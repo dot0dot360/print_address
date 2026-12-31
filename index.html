@@ -39,6 +39,18 @@ aside.preview-col{position:sticky;top:76px;margin-top:44px;min-width:0}
   padding:10px 12px;margin:0 0 12px;font-weight:800;line-height:1.65;font-size:14.5px}
 .sample-note[hidden]{display:none}
 .sample-note .btn{display:block;width:100%;margin-top:8px}
+.sample-note .btn[hidden]{display:none}
+/* 見本1件だけの印刷・PDF。通常の印刷・エクスポート（実データ）とは
+   別のボタンにして、見本表示中だけ出す */
+.sample-print-box{background:var(--yellow);color:#141414;border:3px solid #141414;
+  padding:14px 16px;margin-top:16px;font-weight:800;line-height:1.7}
+.sample-print-box[hidden]{display:none}
+.sample-print-box p{margin:0}
+.sample-print-box .btn{display:block;width:100%;margin-top:10px}
+.sample-print-box .btn[hidden]{display:none}
+.sample-note .msg,.sample-print-box .msg{background:#fff}
+.sample-note .msg.small,.sample-print-box .msg.small{background:#fff;color:#141414;
+  border:2px solid #141414;font-size:14px}
 .preview-nav .btn.small{flex:1;min-height:48px}
 @media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr) 340px;gap:0 24px}}
 @media(max-width:720px){
@@ -161,17 +173,21 @@ details code{background:var(--soft);padding:1px 6px;border-radius:4px;color:var(
 .keepnote{border:3px solid #141414;color:#141414;font-weight:800;line-height:1.75;
   padding:10px 14px;margin:0 0 14px;background:var(--yellow)}
 
-/* ハガキ見本 */
+/* ハガキ見本。外枠は border ではなく inset の影で描く:
+   border だと cqw の基準（内容幅）と絶対配置の原点が枠の分だけ
+   内側へずれ、見本の数字中心が印刷・PDF（紙の端が原点）と食い違うため */
 .hagaki{container-type:inline-size;background:#fff;color:#141414;width:100%;aspect-ratio:100/148;margin:0 auto;
-  position:relative;border:2px solid #141414;box-shadow:8px 8px 0 rgba(0,0,0,.85);
+  position:relative;box-shadow:inset 0 0 0 2px #141414,8px 8px 0 rgba(0,0,0,.85);
   font-family:"Hiragino Mincho ProN","YuMincho","Yu Mincho","Noto Serif JP",serif;overflow:hidden}
-/* 郵便番号の赤枠。寸法はJSの POSTAL_BOX と同じ数字で固定する
-   （flexで縮むとPDFの数字位置とずれるため flex:0 0 auto） */
-.postal{position:absolute;top:4.2%;right:5%;display:flex;gap:.95cqw}
-.postal .box{width:7.4cqw;flex:0 0 auto;aspect-ratio:5/7;border:.6cqw solid #d8232a;
-  display:flex;align-items:center;justify-content:center;
-  font-family:"Hiragino Kaku Gothic ProN",sans-serif;font-weight:700;font-size:5.4cqw;color:#141414}
-.postal .box:nth-child(3){margin-right:2.4cqw}
+/* 郵便番号の赤枠。位置・寸法・間隔はJSの POSTAL_BOX（上端6.216mm・
+   枠高10.36mm・数字5.4mmは版28、横は左3桁・右4桁の組ごとに
+   幅を調整）からインラインで入れるので、ここでは見た目だけを持つ
+   （flexで縮むと数字位置とずれるため flex:0 0 auto。
+   枠線は border-box の内側に入り、数字は枠の真ん中に来る） */
+.postal{position:absolute;display:flex}
+.postal .box{flex:0 0 auto;border:.35cqw solid #d8232a;
+  display:flex;align-items:center;justify-content:center;line-height:1;
+  font-family:"Hiragino Kaku Gothic ProN",sans-serif;font-weight:700;color:#141414}
 /* 宛先住所は右端の縦列（左の参考画像）。列ごとの位置・大きさは
    JSの hagakiLayout が決め、見本・印刷・PDFで同じ数字を使う。
    下限は差出人の郵便番号枠の上端まで使って、番地などが列の途中で
@@ -196,23 +212,24 @@ details code{background:var(--soft);padding:1px 6px;border-radius:4px;color:var(
 .person .keisho{position:absolute;bottom:0;left:50%;transform:translateX(-50%);
   writing-mode:vertical-rl;white-space:nowrap;font-size:11.5cqw;letter-spacing:.28em;font-weight:700}
 /* 差出人は左下に固定。列は右から左へ（住所の列→名前1→名前2）。
-   住所は改行・自動列分けで列を増やし、文字サイズは固定で保つ */
-.sender{position:absolute;left:3%;bottom:12.4%;
+   住所は改行・自動列分けで列を増やす。下端は差出人〒枠の上端より
+   上に置き（hagakiLayout の sender.bottom をインラインで入れる）、
+   宛先住所・宛名・差出人のどれも〒枠に重ならないようにする */
+.sender{position:absolute;left:3cqw;
   display:flex;flex-direction:row-reverse;align-items:flex-end}
 .sender .scol{writing-mode:vertical-rl;white-space:nowrap;flex:0 0 auto;line-height:1}
 .sender .scol.addr{letter-spacing:.22em}
 .sender .scol.name{letter-spacing:.28em;font-weight:700}
 .sender .ph{color:#c4c4b8}
-/* 差出人の郵便番号の点線赤枠（見本のガイド。寸法はJSの
-   SENDER_POSTAL_BOX と同じ数字で固定し、数字は枠の真ん中に置く。
+/* 差出人の郵便番号の点線赤枠（見本・印刷プレビューのガイド。位置・寸法は
+   JSの SENDER_POSTAL_BOX からインラインで入れ、数字は枠の真ん中に置く。
    印刷では枠線を消し、PDFでは枠を描かないので数字だけが残る） */
-.sender-postal{position:absolute;left:3.5cqw;top:132.2cqw;display:flex;gap:.35cqw}
-.sender-postal .sbox{width:3.9cqw;flex:0 0 auto;aspect-ratio:5/7;
-  border:.35cqw dashed #d8232a;
-  display:flex;align-items:center;justify-content:center;
+.sender-postal{position:absolute;display:flex}
+.sender-postal .sbox{flex:0 0 auto;
+  border:.3cqw dashed #d8232a;
+  display:flex;align-items:center;justify-content:center;line-height:1;
   font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
-  font-size:3.4cqw;color:#141414}
-.sender-postal .sbox:nth-child(3){margin-right:1cqw}
+  color:#141414}
 .keyhint{color:var(--sub);font-size:13px;font-weight:700;text-align:center;margin-top:8px;line-height:1.6}
 .preview-ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:12px 0}
 .preview-ctl select{background:var(--panel);border:2px solid var(--line);border-radius:8px;
@@ -307,6 +324,50 @@ a.bigaction{text-decoration:none}
 .printrow .bigaction{margin-top:0;height:100%}
 @media(max-width:640px){.printrow{grid-template-columns:1fr}}
 .pdfnote{color:var(--sub);font-size:13.5px;font-weight:700;line-height:1.7;margin:8px 2px 0}
+.bigaction.preview{background:var(--panel);color:var(--ink);border-color:var(--line)}
+/* アプリ内の印刷プレビュー。はがき外枠（青）・宛先の赤枠・
+   差出人の点線赤枠は位置確認用のガイドで、この画面だけに出す
+   （.wrap の中にあるため @media print では丸ごと隠れ、紙には出ない。
+   直接印刷のシートは枠線を透明にし、PDFは数字だけを描く） */
+.print-preview{margin-top:16px;border:3px solid var(--line);background:var(--panel);padding:16px;scroll-margin-top:76px}
+.print-preview[hidden]{display:none}
+.pp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pp-head h3{margin:0;font-size:22px;font-weight:900}
+.pp-count{background:#141414;color:var(--yellow);padding:2px 12px;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* プレビューのはがきは横一杯にせず、全体が1画面で見える大きさに収める
+   （幅は最大340px、かつ画面の高さから見出し分を引いた分に収まる幅まで。
+   iPadでもはがき全体が見えた状態から始められる）。
+   その上で .pp-viewport の中だけピンチ拡大縮小・ドラッグ移動・
+   ダブルタップで全体表示に戻す操作を受ける（JS側）。
+   touch-action:pan-y なので、拡大していないときの1本指の縦スワイプは
+   ページのスクロールのまま。2本指と拡大中のドラッグだけをJSが受け取る */
+.pp-pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),340px));
+  justify-content:center;gap:22px 18px}
+.pp-page{margin:0;min-width:0}
+.pp-label{font-weight:900;font-size:15.5px;line-height:1.5;margin-bottom:8px;word-break:break-all}
+.pp-viewport{position:relative;overflow:hidden;margin:0 auto;background:#fff;
+  width:min(340px,100%,calc((100svh - 230px)*100/148));min-width:min(220px,100%);
+  aspect-ratio:100/148;touch-action:pan-y;box-shadow:5px 5px 0 rgba(0,0,0,.85);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pp-viewport:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.pp-zoom{width:100%;height:100%;transform-origin:0 0;will-change:transform}
+.pp-zoom.anim{transition:transform .22s ease}
+@media (prefers-reduced-motion: reduce){.pp-zoom.anim{transition:none}}
+.pp-viewport.zoomed{cursor:grab}
+.pp-viewport.dragging{cursor:grabbing}
+.pp-controls{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.pp-hint{color:var(--sub);font-size:12.5px;font-weight:700;line-height:1.5}
+.print-preview .hagaki{box-shadow:none;height:100%}
+/* はがき100×148mmの外枠＝印刷範囲のガイド。はがき要素の縁ぴったりに
+   内側へ描くので、ピンチ拡大（.pp-zoom の transform）でも縁と一致したまま
+   一緒に拡大される。画面表示だけで、PDF・直接印刷・紙には出ない */
+.print-preview .hagaki::after{content:"";position:absolute;inset:0;z-index:5;
+  border:.9cqw solid #0b5cad;pointer-events:none}
+.print-preview .postal .box{border-color:#d8232a}
+.print-preview .sender-postal .sbox{border-color:#d8232a}
+/* スマホでは見本が上部に張り付くため、プレビューを開いている間だけ
+   張り付きを外して、ページ全体が見えるようにする */
+@media(max-width:720px){body.print-preview-open aside.preview-col{position:static}}
 details.enc{margin-top:6px}
 details.enc summary{font-size:13.5px;color:var(--sub);padding:8px 2px;min-height:40px}
 details.enc select{background:var(--panel);border:1px solid var(--sub);border-radius:8px;
@@ -477,7 +538,30 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
     <p class="lead">☑を付けた宛先が、はがきサイズ（100×148mm）で1件1ページ出ます。用紙は「はがき」、余白なし・100%が目安です。</p>
     <div class="printrow">
       <button type="button" class="bigaction print" id="printBtn">☑ 0件を一気に印刷</button>
+      <button type="button" class="bigaction preview" id="printPreviewBtn" aria-expanded="false" aria-controls="printPreview"><span id="printPreviewBtnLabel">☑ 0件の印刷プレビュー</span><small>外枠・〒枠ガイド付き（枠は印刷されません）</small></button>
       <button type="button" class="bigaction pdf" id="pdfBtn">☑ 0件をPDFで書き出す</button>
+    </div>
+    <!-- 見本表示中だけ出す、見本1件専用の印刷・PDF。上の通常ボタンと
+         エクスポートは読み込んだ宛先（実データ）のままで、見本を刷っても
+         宛先・チェック・差出人は消えたり書き換わったりしない。
+         〒枠ガイドは紙・PDFには出ない（数字だけが実物のはがきの枠の位置に入る） -->
+    <div class="sample-print-box" id="samplePrintBox" hidden>
+      <p>見本表示中です。上の通常の印刷プレビュー・PDF・印刷とエクスポートは、読み込んだ宛先（実データ）が対象です。下のボタンは見本1件（山田 太郎様101号室＋差出人 田中　二郎404号室）だけを出します。〒枠は紙・PDFには出ません。</p>
+      <button type="button" class="btn dark big sample-print-btn">見本1件（山田 太郎様）を印刷</button>
+      <button type="button" class="btn dark big sample-pdf-btn">見本1件（山田 太郎様）をPDFで書き出す</button>
+      <div class="msg sample-msg" role="status"></div>
+    </div>
+    <!-- アプリ内の印刷プレビュー。チェックした宛先をページごとに並べ、
+         はがき外枠（青・印刷範囲）と宛先郵便番号の赤枠、差出人郵便番号の
+         点線赤枠をガイドとして重ねる。
+         枠は画面表示だけで、PDF・直接印刷・紙には出ない -->
+    <div class="print-preview" id="printPreview" hidden aria-label="印刷プレビュー">
+      <div class="pp-head">
+        <h3>印刷プレビュー <span class="pp-count" id="printPreviewCount">☑ 0件</span></h3>
+        <button type="button" class="btn plain small" id="printPreviewCloseBtn">閉じる</button>
+      </div>
+      <p class="keepnote">青い外枠ははがき100×148mmの縁（印刷範囲）、宛先の赤枠と差出人の点線赤枠は郵便番号枠の位置を確認するためのガイドで、この画面だけに表示されます。PDF・直接印刷・紙には枠は出ず、郵便番号の数字だけが実物のはがきの枠の位置に入ります。はがきは全体が見える大きさで表示し、2本指のピンチで拡大縮小、拡大中はドラッグで移動、ダブルタップか「全体に戻す」で全体表示に戻ります。<span id="printPreviewSampleNote" hidden>見本表示中ですが、このプレビューは読み込んだ宛先（実データ）で表示しています。</span></p>
+      <div class="pp-pages" id="printPreviewPages"></div>
     </div>
     <p class="pdfnote">「一気に印刷」はブラウザの印刷画面が開きます（はがき面だけ・画面のヘッダーは入りません）。PDFは保存してから開いて印刷もできます。</p>
     <div class="msg" id="pdfMsg" role="status"></div>
@@ -504,8 +588,10 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
         <span class="pcount" id="previewCounter">0 / 0</span>
       </div>
       <div class="sample-note" id="sampleNote" hidden>
-        見本表示中です。読み込んだ宛先・チェック・差出人はそのまま残っています。PDF・印刷・エクスポートも読み込んだ宛先のままです。
-        <button type="button" class="btn dark small" id="sampleReturnBtn">元の宛先に戻る</button>
+        <button type="button" class="btn dark small sample-print-btn">見本1件（山田 太郎様）を印刷</button>
+        <button type="button" class="btn dark small sample-pdf-btn">見本1件（山田 太郎様）をPDFで書き出す</button>
+        <div class="msg sample-msg" role="status"></div>
+        <button type="button" class="btn plain small" id="sampleReturnBtn">元の宛先に戻る</button>
       </div>
       <div class="preview-nav">
         <button type="button" class="btn plain small" id="prevBtn">← 前の宛先</button>
@@ -534,7 +620,7 @@ details.enc select{background:var(--panel);border:1px solid var(--sub);border-ra
   </div><!-- /layout -->
 
   <footer>
-    2026-12-31版25（見本リセットは見本表示だけに切り替わり、読み込んだCSVの宛先・チェック・編集内容・差出人は消えません。「元の宛先に戻る」で元の表示に戻れます）
+    2026-12-31版32（郵便番号を実物はがきの試し刷りに合わせて微調整しました。宛先は高さと数字の大きさを版28に戻し、宛先・差出人とも左3桁・右4桁を一組にして組ごとに幅を調整し、各数字が枠の真ん中に来るようにしました。差出人の郵便番号は版31から1mm上げています。見本・印刷プレビュー・PDF・直接印刷で同じ配置を使います）
     <div class="barcode" aria-hidden="true"></div>
   </footer>
 </div>
@@ -642,6 +728,7 @@ var pdfWarned = false;      /* 宛名なし警告を一度出したか（PDF） 
 var printWarned = false;    /* 宛名なし警告を一度出したか（直接印刷） */
 var pdfBusy = false;
 var samplePreview = false; /* 見本表示中か。表示だけの切り替えで、宛先・差出人のデータは触らない */
+var printPreviewOpen = false; /* アプリ内の印刷プレビュー（外枠・〒枠ガイド付き）を開いているか */
 
 function save(){
   try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
@@ -795,9 +882,12 @@ function addrTokens(line){
   if(cur) tokens.push(cur);
   return tokens;
 }
-/* 差出人の郵便番号の点線赤枠の上端（cqw＝mm）。CSSの .sender-postal
-   top と同じ数字で、宛先住所の下限もここまでにする */
-var SENDER_POSTAL_TOP = 132.2;
+/* 差出人の郵便番号の点線赤枠の上端（cqw＝mm）。版31の127.2から
+   さらに1mm上げて126.2にする。宛先住所の下限はこの上端まで。
+   差出人の住所・名前の下端（124.7）と敬称「様」の下端（125.0）は
+   版31のまま動かさず、上げた枠（126.2）とも重ならない
+   （差出人は1.5mm、「様」は1.2mmの空きが残る） */
+var SENDER_POSTAL_TOP = 126.2;
 /* 宛先住所の縦の範囲（cqw＝mm）。郵便番号枠の下（上から15%）から、
    差出人の郵便番号枠の上端まで使う。下まで使う分、1列に入る
    文字数が増えて、番地などが列の途中で切れにくくなる */
@@ -869,7 +959,10 @@ function addrFontSize(lines){
      ADDR_BOTTOM（差出人〒枠の上端）まで。
      列の間隔は文字サイズの1.42倍（左の参考画像の列間隔に寄せる） */
   var addrH=ADDR_BOTTOM-ADDR_TOP;
-  for(var f=5.2; f>3.6; f-=0.2){
+  /* 長い住所・長い数字のまとまりでも下限（差出人〒枠の上端）を
+     超えないよう、必要ならかなり小さくしてでも1列に収める。
+     最終的には hagakiLayout 側でも列の高さで文字を縮めて保証する */
+  for(var f=5.2; f>2.2; f-=0.2){
     var perCol=Math.max(1,Math.floor(addrH/(f*1.14)));
     var cols=0, fits=true;
     lines.forEach(function(t){
@@ -878,7 +971,7 @@ function addrFontSize(lines){
     });
     if(fits && cols*f*1.42<=20.5) return Math.round(f*10)/10;
   }
-  return 3.6;
+  return 2.2;
 }
 
 /* ---------- 配置計算（見本・印刷・PDFで共通） ----------
@@ -894,21 +987,63 @@ function addrFontSize(lines){
    右の参考画像に寄せて少し下げ、「様」は左の参考画像の高さから
    宛名1文字分下げた位置で固定する。
    連名は苗字の下＝名前の隣から始まる。長い宛名は自動で縮小する。 */
-var POSTAL_BOX = {w:7.4, gap:0.95, extra:2.4, right:95, top:148*0.042, font:5.4};
-/* 差出人の郵便番号の点線赤枠（見本だけのガイド）。CSSの .sender-postal
-   .sbox と同じ寸法で、数字の中心は見本・印刷・PDFで共通に使う */
-var SENDER_POSTAL_BOX = {w:3.9, gap:0.35, extra:1.0, left:3.5, top:SENDER_POSTAL_TOP, font:3.4};
-function hagakiLayout(r, forPrint, senderOverride){
-  /* 郵便番号: 見本の赤枠（.postal .box）と同じ位置・大きさ。
-     印刷・PDFでは枠を刷らず（実物にあるため）、数字だけを枠の中心に置く */
-  var boxH = POSTAL_BOX.w*7/5;
-  var totalP = 7*POSTAL_BOX.w + 6*POSTAL_BOX.gap + POSTAL_BOX.extra;
-  var px = POSTAL_BOX.right - totalP;
-  var postalDigits = digitsOf(r.postal).map(function(d,i){
-    var cx = px + POSTAL_BOX.w/2;
-    px += POSTAL_BOX.w + POSTAL_BOX.gap + (i===2 ? POSTAL_BOX.extra : 0);
-    return {d:d.trim(), cx:cx, cy:POSTAL_BOX.top+boxH/2, font:POSTAL_BOX.font};
+/* 宛先郵便番号は、実物はがきへの試し刷り（版31と版28の写真）で
+   合わせる。高さと数字の大きさは版28に戻す: 上端6.216mm
+   （148×0.042）・枠高10.36mm（版28の枠幅7.4×7/5）で数字中心は
+   11.396mm、数字は5.4mm（版31は上端6.216mm・枠高8.0mm・
+   中心10.216mm・数字4.6mmで、実物では枠の上寄りに小さく出た）。
+   横は版31の幅（合計47.9mm・中心の並び44.1〜92.0mmの枠）を
+   土台に、左3桁・右4桁を一組として組ごとに幅を調整する。
+   版31の写真では数字が右へ行くほど枠中心より左へずれ
+   （1桁目だけ少し右）、左組の枠の並びは右組より広かったため、
+   左組は枠幅6.6mm・間隔0.95mm（中心間隔7.55mm）、右組は
+   枠幅6.4mm・間隔0.85mm（中心間隔7.25mm）、組の間は1.45mmとし、
+   数字中心は46.55・54.10・61.65／69.60・76.85・84.10・91.35mm
+   （左組の中心54.10mm、右組の中心80.48mm。版31は左組53.65mm・
+   右組79.10mm）にする。全体の枠は左43.25〜右94.55mmで、
+   版28の合計59.9mmより版31寄りの幅のまま各数字を枠中心へ寄せる。
+   見本・印刷プレビューの赤枠もこの数字をインラインで受け取り、
+   印刷・PDFでは枠を刷らず数字だけを各枠の中心に置く */
+var POSTAL_BOX = {leftW:6.6, leftGap:0.95, rightW:6.4, rightGap:0.85,
+  groupGap:1.45, left:43.25, top:148*0.042, h:10.36, font:5.4};
+/* 差出人の郵便番号の点線赤枠（見本・印刷プレビューだけのガイド）。
+   版31（左3.0・枠3.8幅・間隔0.3・追加0.9・上端127.2・数字3.2）から
+   上端を1mm上げて126.2mm（SENDER_POSTAL_TOP）にし、横は宛先と同じく
+   左3桁・右4桁を一組として調整する。版31の写真では左組の数字が
+   少し右寄り、右組が少し左寄りだったため、枠幅は実物の点線枠に
+   近い4.2mmでほぼ隣同士くっつけ、左組は間隔0.05mm
+   （中心間隔4.25mm）、右組は間隔0.04mm（中心間隔4.24mm）、
+   組の間は1.20mmとし、数字中心は4.40・8.65・12.90／
+   18.30・22.54・26.78・31.02mm（左組の中心8.65mm、右組の中心
+   24.66mm。版31は左組9.00mm・右組24.25mm）にする。
+   数字の中心は見本・印刷プレビュー・印刷・PDFで共通に使う */
+var SENDER_POSTAL_BOX = {leftW:4.2, leftGap:0.05, rightW:4.2, rightGap:0.04,
+  groupGap:1.20, left:2.30, top:SENDER_POSTAL_TOP, h:5.4, font:3.2};
+/* 郵便番号7桁の枠と数字中心を、左3桁・右4桁の組ごとの
+   枠幅・間隔から作る。見本・印刷プレビュー・直接印刷のHTMLと
+   PDFの数字位置は、どちらもこの結果だけを使う */
+function postalLayout(box, postal, keepEmpty){
+  var raw = String(postal||"").trim();
+  var x = box.left, cells = [];
+  var digits = digitsOf(postal).map(function(d,i){
+    var w = i<3 ? box.leftW : box.rightW;
+    var gapAfter = i===2 ? box.groupGap
+      : (i<2 ? box.leftGap : (i<6 ? box.rightGap : 0));
+    cells.push({left:x, w:w, gapAfter:gapAfter});
+    var digit = {d:(keepEmpty && !raw) ? "" : d.trim(),
+      cx:x+w/2, cy:box.top+box.h/2, font:box.font};
+    x += w + gapAfter;
+    return digit;
   });
+  return {digits:digits,
+    box:{left:box.left, top:box.top, h:box.h, font:box.font, cells:cells}};
+}
+function hagakiLayout(r, forPrint, senderOverride){
+  /* 郵便番号: 赤枠と同じ位置・大きさ。印刷・PDFでは枠を刷らず
+     （実物にあるため）、数字だけを枠の中心に置く */
+  var postal = postalLayout(POSTAL_BOX, r.postal, false);
+  var postalDigits = postal.digits;
+  var postalBox = postal.box;
 
   /* 住所（右側・縦書き。列は右から左へ、数字のまとまりは割らない。
      差出人〒枠の上端（ADDR_BOTTOM）まで使って、番地などが列の途中で
@@ -938,6 +1073,15 @@ function hagakiLayout(r, forPrint, senderOverride){
     });
     flush();
   });
+  /* 下限の保証: どの列も ADDR_TOP から ADDR_BOTTOM（差出人〒枠の
+     上端）までの高さに収まるよう、列が長ければ文字をさらに縮める。
+     左の列は下詰めでも上端より上へは出さないので、これで全列の
+     下端が〒枠の上端以下になる */
+  if(addrTexts.length){
+    var maxAddrLen=Math.max.apply(null,addrTexts.map(charLen));
+    addrFont=Math.min(addrFont,
+      (ADDR_BOTTOM-ADDR_TOP)/(Math.max(1,maxAddrLen)*1.14));
+  }
   var addrColH = function(text){ return charLen(text)*addrFont*1.14; };
   var addrRightBottom = addrTexts.length
     ? ADDR_TOP+addrColH(addrTexts[0]) : ADDR_TOP;
@@ -980,26 +1124,39 @@ function hagakiLayout(r, forPrint, senderOverride){
     sNameCols.push({text:"差出人名前", kind:"name", ph:true});
   }
   var senderCols = sAddrCols.concat(sNameCols);
+  /* 差出人の下端は124.7に固定する（版31のまま）。差出人〒枠だけを
+     1mm上げて上端126.2にしたので、下端との空きは1.5mmになる。
+     列は下端そろえなので、住所・名前2名とも枠に重ならない */
+  var senderBottom = 124.7;
   var sender = {cols:[], gap:0, groupGap:0, firstNameIdx:sAddrCols.length,
-                realW:0, realH:0, postal:null};
+                realW:0, realH:0, postal:null, bottom:senderBottom};
   if(senderCols.length){
     var nameFont = S_NAME_FONT;
     sNameCols.forEach(function(c){
       nameFont = Math.min(nameFont, 72/(Math.max(1,charLen(c.text))*1.28));
     });
-    nameFont = Math.max(3.4, nameFont);
     /* 列間を広く取る。住所と名前の間はさらに一段広くする */
     var gapS = senderCols.length<=4 ? 2.6 : (senderCols.length===5 ? 2.2 : 1.9);
     var groupGap = (sAddrCols.length && sNameCols.length) ? 1.5 : 0;
     var totalSenderW = sAddrCols.length*S_ADDR_FONT + sNameCols.length*nameFont
       + Math.max(0,senderCols.length-1)*gapS + groupGap;
-    /* 左下の範囲（幅30cqw）に収める。列が多い場合は全体を縮める */
-    var scaleS = totalSenderW>30 ? Math.max(0.65, 30/totalSenderW) : 1;
+    /* 左下の範囲（幅30cqw）に収める。列が多い場合は全体を縮める。
+       あわせて、長い住所・長い名前の列が上へ伸びすぎないよう、
+       列の高さが下端から上49mmまでの範囲に収まるまで全体を縮める
+       （下端124.7も上端の目安49も版31のままなので、列の最大の
+       高さは版31と同じまま。〒枠への重なりは起きない） */
+    var scaleS = totalSenderW>30 ? 30/totalSenderW : 1;
+    var maxSenderColH = Math.max.apply(null,senderCols.map(function(c){
+      var f0=c.kind==="name"?nameFont:S_ADDR_FONT;
+      var ls0=c.kind==="name"?0.28:0.22;
+      return charLen(c.text)*f0*(1+ls0);
+    }));
+    var senderMaxH = senderBottom - 49;
+    if(maxSenderColH*scaleS>senderMaxH) scaleS=senderMaxH/maxSenderColH;
     sender.gap = gapS*scaleS;
     sender.groupGap = groupGap*scaleS;
     if(senderRealCount) sender.realW = totalSenderW*scaleS;
-    var senderBottom = 148 - 148*0.124; /* CSS .sender bottom:12.4% */
-    var rightEdge = 3 + totalSenderW*scaleS; /* CSS .sender left:3% */
+    var rightEdge = 3 + totalSenderW*scaleS; /* CSS .sender left:3cqw */
     sender.cols = senderCols.map(function(c,idx){
       var f = (c.kind==="name" ? nameFont : S_ADDR_FONT)*scaleS;
       var ls = c.kind==="name" ? 0.28 : 0.22;
@@ -1012,39 +1169,34 @@ function hagakiLayout(r, forPrint, senderOverride){
       return col;
     });
   }
-  /* 差出人の郵便番号は、点線赤枠（見本だけのガイド）の真ん中に
+  /* 差出人の郵便番号は、点線赤枠（見本・印刷プレビューだけのガイド）の真ん中に
      数字を1つずつ置く。〒やハイフンは出さず数字だけにする。
      未入力でも見本には空の点線枠を出し、印刷・PDFでは枠を刷らず
      数字だけが同じ中心位置に残る */
-  var sBoxH = SENDER_POSTAL_BOX.w*7/5;
-  var sx = SENDER_POSTAL_BOX.left;
+  var senderPostal = postalLayout(SENDER_POSTAL_BOX, sPostalRaw, true);
   sender.postal = {
     ph: !sPostalRaw,
-    digits: digitsOf(sPostalRaw).map(function(d,i){
-      var cx = sx + SENDER_POSTAL_BOX.w/2;
-      sx += SENDER_POSTAL_BOX.w + SENDER_POSTAL_BOX.gap
-        + (i===2 ? SENDER_POSTAL_BOX.extra : 0);
-      return {d:sPostalRaw ? d.trim() : "", cx:cx,
-        cy:SENDER_POSTAL_BOX.top+sBoxH/2, font:SENDER_POSTAL_BOX.font};
-    })
+    box: senderPostal.box,
+    digits: senderPostal.digits
   };
-
   /* 宛名＋連名＋敬称
      苗字と名前の間・名前と敬称の間に一字分ほど空ける。敬称「様」は
      宛名と同じ大きさで、連名の敬称も宛名と同じ大きさにする。
-     宛名の書き始めは右の参考画像に寄せて少し下げる（郵便番号枠の
-     下端約16.6から約13空け、上から約20%）。敬称「様」の位置は
-     左の参考画像の高さ（前版の下端118.5）から宛名1文字分
-     （最大文字サイズ11.5）下げて固定する: 敬称の下端（字間込み）を
-     上から約88%に固定し、宛名の長さ・連名・敬称の文字数によらず
-     下端が動かないようにする（御中など2文字の敬称は上へ伸びる） */
+     宛名の書き始めは右の参考画像に寄せて少し下げる（上から約20%）。
+     敬称「様」の下端は125.0に固定し（版31のまま。差出人〒枠だけ
+     1mm上げて上端126.2にしたので空きは1.2mm）、宛名の長さ・連名・
+     敬称の文字数によらず下端が動かないようにする
+     （御中など2文字の敬称は上へ伸びる） */
   var hasName = String(r.name||"").trim()!=="";
   var fam = famList(r);
   var main = splitMainName(r.name, fam.length>0);
   var mainLen = Math.max(1, charLen(main.surname)+charLen(main.given));
   var mainKeisho = String(r.keisho||"様");
   var personsTop = 29.5;     /* 宛名の書き始め。上から約20% */
-  var personsBottom = 130.0; /* 敬称の下端（固定）。前版118.5から宛名1文字分（11.5）下げ、上から約88% */
+  /* 敬称の下端（固定）は125.0（版31のまま）。差出人〒枠の上端
+     126.2より1.2mm上で、長い宛名・連名でも敬称がここより
+     下へ出ないよう文字を縮める */
+  var personsBottom = 125.0;
   var personsH = personsBottom - personsTop;
 
   var maxRenLen = fam.length
@@ -1081,8 +1233,9 @@ function hagakiLayout(r, forPrint, senderOverride){
     spacing += Math.max(0, spStep);
     groupGap += Math.max(0, gpStep);
   }
-  /* 宛名・連名・敬称は常に同じ文字サイズ。長い場合は一緒に縮小する */
-  var mainFont = Math.max(3.2, Math.min(MAX_FONT, personsH/unitsOf(spacing,groupGap)));
+  /* 宛名・連名・敬称は常に同じ文字サイズ。長い場合は一緒に縮小し、
+     下限の歯止めは付けない（敬称の下端が〒枠の上端を超えないため） */
+  var mainFont = Math.min(MAX_FONT, personsH/unitsOf(spacing,groupGap));
   var renFont = mainFont;    /* 連名も宛名と同じサイズ */
   var keishoFont = mainFont; /* 敬称「様」も宛名と同じサイズ（連名も） */
   var surnameH = surnameCoefOf(spacing,groupGap)*mainFont;
@@ -1094,7 +1247,7 @@ function hagakiLayout(r, forPrint, senderOverride){
      文字サイズ・列間を縮小し、位置は中央から最小限だけずらす */
   var gap = fam.length>=4 ? 2.2 : 3.2;
   var totalW = mainFont*1.25 + fam.length*(renFont*1.25) + fam.length*gap;
-  var senderTop = 148 - 18.4 - sender.realH; /* bottom:12.4% × 148 */
+  var senderTop = sender.bottom - sender.realH;
   var leftBound = (sender.realW>0 && senderTop < personsTop+personsH-1)
     ? 3 + sender.realW + 2.5 : 6;
   var rightBound = addrLines.length ? addrLeft - 2 : 94;
@@ -1156,7 +1309,7 @@ function hagakiLayout(r, forPrint, senderOverride){
   });
 
   return {
-    postalDigits:postalDigits,
+    postalDigits:postalDigits, postalBox:postalBox,
     addrLines:addrLines, addrFont:addrFont, addrCols:addrCols,
     sender:sender,
     persons:{left:personsLeft, totalW:totalW, gap:gap, top:personsTop,
@@ -1169,8 +1322,22 @@ function hagakiHTML(r, forPrint, senderOverride){
   /* 見本・印刷用HTML。配置の数字は hagakiLayout から取る（PDFと共通） */
   var L = hagakiLayout(r, forPrint, senderOverride);
   var r2=function(v){return Math.round(v*100)/100;};
-  var boxes = L.postalDigits.map(function(p){
-    return '<div class="box">'+esc(p.d)+'</div>';
+  /* 郵便番号の枠は hagakiLayout の規格寸法をそのままインラインで入れる。
+     数字は flex の中央配置で枠の真ん中に来て、PDFの中心座標
+     （postalDigits の cx,cy）と一致する。印刷では枠線だけ透明になる */
+  var postalBoxStyle=function(b){
+    return 'left:'+r2(b.left)+'cqw;top:'+r2(b.top)+'cqw';
+  };
+  /* 枠幅と次の枠までの間隔は左3桁・右4桁の組ごとに違うので、
+     セルごとに hagakiLayout の cells をそのまま入れる */
+  var postalCellStyle=function(b,i){
+    var c=b.cells[i];
+    return 'width:'+r2(c.w)+'cqw;height:'+r2(b.h)+'cqw;font-size:'+
+      r2(b.font)+'cqw'+(c.gapAfter?';margin-right:'+r2(c.gapAfter)+'cqw':'');
+  };
+  var boxes = L.postalDigits.map(function(p,i){
+    return '<div class="box" style="'+postalCellStyle(L.postalBox,i)+'">'+
+      esc(p.d)+'</div>';
   }).join("");
   /* 住所の列は hagakiLayout の列そのまま（右上詰め・左下詰めの位置も含む） */
   var addr = L.addrCols.map(function(c){
@@ -1209,7 +1376,9 @@ function hagakiHTML(r, forPrint, senderOverride){
   }).join("");
   var senderHTML = "";
   if(L.sender.cols.length){
-    senderHTML = '<div class="sender" style="gap:'+r2(L.sender.gap)+'cqw">'+
+    /* 下端は差出人〒枠の上端より上（sender.bottom）で固定 */
+    senderHTML = '<div class="sender" style="gap:'+r2(L.sender.gap)+
+      'cqw;bottom:'+r2(148-L.sender.bottom)+'cqw">'+
       L.sender.cols.map(function(c,idx){
         var extra = idx===L.sender.firstNameIdx && L.sender.groupGap
           ? ';margin-right:'+r2(L.sender.groupGap)+'cqw' : '';
@@ -1217,17 +1386,23 @@ function hagakiHTML(r, forPrint, senderOverride){
           '" style="font-size:'+r2(c.font)+'cqw'+extra+'">'+esc(c.text)+'</div>';
       }).join("")+'</div>';
   }
-  var senderPostalHTML = '<div class="sender-postal">'+
-    L.sender.postal.digits.map(function(p){
-      return '<div class="sbox">'+esc(p.d)+'</div>';
+  var senderPostalHTML = '<div class="sender-postal" style="'+
+    postalBoxStyle(L.sender.postal.box)+'">'+
+    L.sender.postal.digits.map(function(p,i){
+      return '<div class="sbox" style="'+
+        postalCellStyle(L.sender.postal.box,i)+'">'+esc(p.d)+'</div>';
     }).join("")+'</div>';
-  return '<div class="postal">'+boxes+'</div>'+addr+
+  return '<div class="postal" style="'+postalBoxStyle(L.postalBox)+'">'+
+         boxes+'</div>'+addr+
          '<div class="persons" style="left:'+r2(P.left)+'cqw;width:'+r2(P.totalW)+
            'cqw;top:'+r2(P.top)+'cqw;height:'+r2(P.bottom-P.top)+
            'cqw;right:auto;gap:'+r2(P.gap)+'cqw">'+persons+'</div>'+
          senderHTML + senderPostalHTML;
 }
 function renderPreview(){
+  /* 印刷プレビューを開いていれば、宛先・チェック・差出人・漢数字設定の
+     変更や見本表示の切り替えに合わせて中身も更新する（閉じていれば何もしない） */
+  renderPrintPreview();
   var host = document.getElementById("previewHost");
   var sel = document.getElementById("previewSelect");
   if(state.preview>=state.recipients.length) state.preview = Math.max(0,state.recipients.length-1);
@@ -1238,6 +1413,7 @@ function renderPreview(){
     }).join("");
   sel.value = samplePreview?"-1":String(state.preview);
   document.getElementById("sampleNote").hidden=!samplePreview;
+  document.getElementById("samplePrintBox").hidden=!samplePreview;
   document.getElementById("resetPreviewBtn").textContent=
     samplePreview?"元の宛先に戻る":"見本リセット";
   if(samplePreview){
@@ -1303,6 +1479,7 @@ function renderList(){
   document.getElementById("checkedCount").textContent = checked;
   if(!pdfBusy) document.getElementById("pdfBtn").textContent="☑ "+checked+"件をPDFで書き出す";
   document.getElementById("printBtn").textContent="☑ "+checked+"件を一気に印刷";
+  document.getElementById("printPreviewBtnLabel").textContent="☑ "+checked+"件の印刷プレビュー";
   document.getElementById("tabListCount").textContent="（"+state.recipients.length+"件）";
 
   if(!state.recipients.length){
@@ -2251,7 +2428,8 @@ function setSamplePreview(on){
   /* 見本リセット: 見本表示（山田 太郎様＋差出人 田中　二郎・404号室）に
      切り替えるだけ。読み込んだCSVの宛先一覧・チェック状態・編集内容・
      差出人は消さずに残し、「元の宛先に戻る」で元の表示に戻れる。
-     PDF・印刷・エクスポートは見本表示中でも実データのまま */
+     通常のPDF・印刷・エクスポートは見本表示中でも実データのままで、
+     見本1件だけを出したい場合は専用ボタンを使う */
   samplePreview=on;
   renderList(); renderPreview(); save();
 }
@@ -2270,10 +2448,12 @@ document.getElementById("sampleReturnBtn").addEventListener("click",function(){
    PDFにも入る。
    ページははがき実寸 100×148mm、郵便番号の赤枠（宛先側・差出人側とも）
    は刷らない（実物にあるため）。 */
-function pdfOps(r){
+function pdfOps(r, senderOverride){
   /* 配置は見本と共通の hagakiLayout から取る。郵便番号・差出人・住所・
-     宛名・連名・敬称の全部をここで描画命令にする */
-  var L = hagakiLayout(r, true);
+     宛名・連名・敬称の全部をここで描画命令にする。
+     senderOverride は見本1件のPDFで見本の差出人を渡すときだけ使う
+     （通常のPDFは実データの差出人のまま） */
+  var L = hagakiLayout(r, true, senderOverride);
   var ops = [];
   /* 郵便番号（数字だけ。赤枠は実物にあるので刷らない） */
   L.postalDigits.forEach(function(p){
@@ -2290,7 +2470,7 @@ function pdfOps(r){
     if(!c.ph) ops.push({t:"v", text:c.text, x:c.cx, y:c.top,
       font:c.font, ls:c.ls, bold:c.bold});
   });
-  /* 差出人の郵便番号（数字だけ。点線赤枠は見本のガイドなので描かない。
+  /* 差出人の郵便番号（数字だけ。点線赤枠は見本・印刷プレビューのガイドなので描かない。
      中心位置は見本の枠と共通） */
   L.sender.postal.digits.forEach(function(p){
     if(p.d) ops.push({t:"c", text:p.d, x:p.cx, y:p.cy,
@@ -2316,7 +2496,7 @@ function pdfOps(r){
    全角－・マイナス−も念のため入れる（住所では半角-に統一済みだが、
    名前など他の縦書きに混ざっても見本と食い違わないように） */
 var PDF_ROTATE="ー-‐‑‒–—―−－()（）「」『』・…~〜／:：;；";
-function drawPdfPage(r,pxPerMm){
+function drawPdfPage(r,pxPerMm,senderOverride){
   var canvas=document.createElement("canvas");
   canvas.width=Math.round(100*pxPerMm);
   canvas.height=Math.round(148*pxPerMm);
@@ -2326,7 +2506,7 @@ function drawPdfPage(r,pxPerMm){
   ctx.fillStyle="#141414";
   var mincho='"Hiragino Mincho ProN","YuMincho","Yu Mincho","Noto Serif JP",serif';
   var gothic='"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif';
-  pdfOps(r).forEach(function(op){
+  pdfOps(r,senderOverride).forEach(function(op){
     ctx.font=(op.bold?"700 ":"400 ")+(op.font*pxPerMm)+"px "+(op.gothic?gothic:mincho);
     if(op.t==="c"){
       ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -2397,6 +2577,97 @@ function buildPdfParts(jpegs,imgW,imgH){
     xrefPos+"\n%%EOF\n");
   return parts;
 }
+/* 見本1件用のお知らせ・ボタンは、はがき見本のところと印刷のところの
+   両方にあるので、まとめて更新する */
+function showSampleMsg(text,isErr,small){
+  document.querySelectorAll(".sample-msg").forEach(function(el){
+    el.textContent=text;
+    el.className="msg sample-msg show"+(isErr?" err":"")+(small?" small":"");
+  });
+}
+function setSamplePdfButtons(disabled,label){
+  document.querySelectorAll(".sample-pdf-btn").forEach(function(b){
+    b.disabled=disabled;
+    b.textContent=label||"見本1件（山田 太郎様）をPDFで書き出す";
+  });
+}
+/* PDF書き出しの共通処理。通常はチェックした実データ、見本ボタンからは
+   見本1件（山田 太郎様＋差出人 田中　二郎）だけを渡す。見本の場合は
+   senderOverride と漢数字表示だけを一時的に切り替え、読み込んだ宛先・
+   チェック状態・差出人・漢数字設定は書き換えない（描画後に元へ戻す）。
+   〒枠は pdfOps が数字だけを描くので、紙・PDFには出ない */
+function exportPdfPages(targets,opts){
+  if(pdfBusy) return;
+  pdfBusy=true;
+  var btn=opts.btn||null;
+  if(btn) btn.disabled=true;
+  document.getElementById("pdfBtn").disabled=true;
+  setSamplePdfButtons(true,opts.sample?"見本1件のPDF作成中…":null);
+  function finish(){
+    pdfBusy=false;
+    if(btn) btn.textContent=opts.btnLabel();
+    document.getElementById("pdfBtn").disabled=false;
+    setSamplePdfButtons(false);
+  }
+  var pxPerMm=300/25.4; /* 300dpi */
+  var imgW=Math.round(100*pxPerMm), imgH=Math.round(148*pxPerMm);
+  var jpegs=[];
+  var i=0;
+  function step(){
+    var end=Math.min(targets.length,i+4);
+    var chain=Promise.resolve();
+    var loop=function(){
+      if(i>=end) return Promise.resolve();
+      /* 見本は表示と同じ漢数字で描く。設定自体は変えず、描画後に戻す */
+      var prevKanji=state.kanji;
+      if(opts.forceKanji) state.kanji=true;
+      var canvas;
+      try{ canvas=drawPdfPage(targets[i],pxPerMm,opts.senderOverride); }
+      finally{ state.kanji=prevKanji; }
+      return new Promise(function(resolve){
+        canvas.toBlob(function(blob){
+          if(blob){
+            blob.arrayBuffer().then(function(buf){
+              jpegs.push(new Uint8Array(buf)); i++; resolve();
+            });
+          }else{ i++; resolve(); }
+        },"image/jpeg",0.9);
+      }).then(loop);
+    };
+    chain=loop();
+    chain.then(function(){
+      if(btn) btn.textContent="PDF作成中… "+i+" / "+targets.length+"件";
+      opts.showMsg(opts.progressText(i,targets.length));
+      if(i<targets.length){
+        setTimeout(step,0); /* 画面を固めないよう少しずつ進める */
+        return;
+      }
+      var blob=new Blob(buildPdfParts(jpegs,imgW,imgH),{type:"application/pdf"});
+      /* 保存ボタンは置かず、自動ダウンロードだけにする
+         （GitHub Pages／ローカルHTMLではそのまま落ちる） */
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download=opts.filename();
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},10000);
+      finish();
+      opts.showMsg(opts.doneText(),false,true);
+    }).catch(function(err){
+      finish();
+      opts.showMsg(opts.sample
+        ? "見本1件のPDF作成に失敗しました。もう一度お試しください。"
+        : "PDFの作成に失敗しました。もう一度お試しください。",true);
+    });
+  }
+  if(btn) btn.textContent="PDF作成中… 0 / "+targets.length+"件";
+  opts.showMsg(opts.progressText(0,targets.length));
+  setTimeout(step,0);
+}
+function pdfYmd(){
+  var d=new Date();
+  return d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2);
+}
 document.getElementById("pdfBtn").addEventListener("click",function(){
   if(pdfBusy) return;
   var targets=state.recipients.filter(function(r){return r.checked;});
@@ -2412,70 +2683,62 @@ document.getElementById("pdfBtn").addEventListener("click",function(){
     return;
   }
   pdfWarned=false;
-  pdfBusy=true;
-  var btn=document.getElementById("pdfBtn");
-  btn.disabled=true;
-  var pxPerMm=300/25.4; /* 300dpi */
-  var imgW=Math.round(100*pxPerMm), imgH=Math.round(148*pxPerMm);
-  var jpegs=[];
-  var i=0;
-  function step(){
-    var end=Math.min(targets.length,i+4);
-    var chain=Promise.resolve();
-    var loop=function(){
-      if(i>=end) return Promise.resolve();
-      var canvas=drawPdfPage(targets[i],pxPerMm);
-      return new Promise(function(resolve){
-        canvas.toBlob(function(blob){
-          if(blob){
-            blob.arrayBuffer().then(function(buf){
-              jpegs.push(new Uint8Array(buf)); i++; resolve();
-            });
-          }else{ i++; resolve(); }
-        },"image/jpeg",0.9);
-      }).then(loop);
-    };
-    chain=loop();
-    chain.then(function(){
-      btn.textContent="PDF作成中… "+i+" / "+targets.length+"件";
-      showMsg("pdfMsg","PDFを作成しています… "+i+" / "+targets.length+"件");
-      if(i<targets.length){
-        setTimeout(step,0); /* 画面を固めないよう少しずつ進める */
-        return;
+  exportPdfPages(targets,{
+    btn:document.getElementById("pdfBtn"),
+    btnLabel:function(){ return "☑ "+targets.length+"件をPDFで書き出す"; },
+    filename:function(){ return "宛名印刷_"+pdfYmd()+".pdf"; },
+    showMsg:function(text,isErr,small){ showMsg("pdfMsg",text,isErr,small); },
+    progressText:function(done,total){
+      return "PDFを作成しています… "+done+" / "+total+"件";
+    },
+    doneText:function(){
+      return "PDFを書き出しました（"+targets.length+"件）。"+
+        (samplePreview?"見本表示中でも、通常のPDFは読み込んだ宛先で作っています。":"");
+    }
+  });
+});
+/* 見本1件だけのPDF。読み込んだ宛先・チェック状態・差出人は触らないので、
+   書き出した後もそのまま残る。通常のPDF・エクスポートとは別ボタン */
+document.querySelectorAll(".sample-pdf-btn").forEach(function(b){
+  b.addEventListener("click",function(){
+    exportPdfPages([sampleRecipient()],{
+      sample:true,
+      senderOverride:sampleSender(),
+      forceKanji:true,
+      filename:function(){ return "宛名印刷_見本_山田太郎_"+pdfYmd()+".pdf"; },
+      showMsg:showSampleMsg,
+      progressText:function(){
+        return "見本1件（山田 太郎様）のPDFを作成しています…";
+      },
+      doneText:function(){
+        return "見本1件（山田 太郎様）のPDFを書き出しました。〒枠は出ていません。読み込んだ宛先・チェック・差出人はそのまま残っています。";
       }
-      var blob=new Blob(buildPdfParts(jpegs,imgW,imgH),{type:"application/pdf"});
-      var d=new Date();
-      var ymd=d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2);
-      /* 保存ボタンは置かず、自動ダウンロードだけにする
-         （GitHub Pages／ローカルHTMLではそのまま落ちる） */
-      var a=document.createElement("a");
-      a.href=URL.createObjectURL(blob);
-      a.download="宛名印刷_"+ymd+".pdf";
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},10000);
-      pdfBusy=false; btn.disabled=false;
-      btn.textContent="☑ "+targets.length+"件をPDFで書き出す";
-      showMsg("pdfMsg","PDFを書き出しました（"+targets.length+"件）。"+(samplePreview?"見本表示中でも、PDFは読み込んだ宛先で作っています。":""),false,true);
-    }).catch(function(err){
-      pdfBusy=false; btn.disabled=false;
-      btn.textContent="☑ "+targets.length+"件をPDFで書き出す";
-      showMsg("pdfMsg","PDFの作成に失敗しました。もう一度お試しください。",true);
     });
-  }
-  btn.textContent="PDF作成中… 0 / "+targets.length+"件";
-  showMsg("pdfMsg","PDFを作成しています… 0 / "+targets.length+"件");
-  setTimeout(step,0);
+  });
 });
 
 /* ---------- 直接印刷（一気に印刷） ----------
-   GitHub Pages等でブラウザに直接開いた形では window.print() が効く。
+   GitHub Pages等でブラウザに直接開いた形では直接印刷が効く（スペース版では無効化）。
    印刷時は @media print で画面UIを隠し、#printArea のはがき面だけ
    （100×148mm・1件1ページ・☑した全件連続）を出す。
    配置は見本・PDFと共通の hagakiLayout 経由（hagakiHTML の forPrint）で、
    郵便番号の赤枠は印刷CSSで消し、差出人・郵便番号はPDFと同じ位置。
-   ブラウザの印刷メニュー（Ctrl+P等）から刷る場合も同じシートを使う */
+   ブラウザの印刷メニュー（Ctrl+P等）から刷る場合も同じシートを使う。
+   見本1件の印刷ボタン（直接印刷できる環境だけ表示）から刷る場合だけ、
+   その1回に限って見本のシートに切り替え、印刷が終わったら実データの
+   シートへ戻す。読み込んだ宛先・チェック状態・差出人は触らない。
+   〒枠は印刷CSSで枠線を透明にするので紙には出ない */
+var printSampleOnce=false;
+function buildSamplePrintSheet(){
+  /* 見本は表示と同じ漢数字で刷る。設定自体は変えず、生成後に戻す */
+  var prevKanji=state.kanji; state.kanji=true;
+  try{
+    document.getElementById("printArea").innerHTML=
+      '<div class="sheet">'+hagakiHTML(sampleRecipient(),true,sampleSender())+'</div>';
+  }finally{ state.kanji=prevKanji; }
+}
 function buildPrintSheets(){
+  if(printSampleOnce){ buildSamplePrintSheet(); return [sampleRecipient()]; }
   var targets=state.recipients.filter(function(r){return r.checked;});
   document.getElementById("printArea").innerHTML=targets.map(function(r){
     return '<div class="sheet">'+hagakiHTML(r,true)+'</div>';
@@ -2483,7 +2746,13 @@ function buildPrintSheets(){
   return targets;
 }
 window.addEventListener("beforeprint",buildPrintSheets);
+window.addEventListener("afterprint",function(){
+  if(!printSampleOnce) return;
+  printSampleOnce=false;
+  buildPrintSheets(); /* 次の通常印刷・Ctrl+Pが実データに戻るようにする */
+});
 document.getElementById("printBtn").addEventListener("click",function(){
+  printSampleOnce=false;
   var targets=state.recipients.filter(function(r){return r.checked;});
   if(!targets.length){
     showMsg("pdfMsg","印刷対象にチェックが付いた宛先がありません。宛先一覧でチェックを付けてください。",true);
@@ -2500,6 +2769,296 @@ document.getElementById("printBtn").addEventListener("click",function(){
   buildPrintSheets();
   showMsg("pdfMsg","印刷画面を開きます（"+targets.length+"件）。用紙「はがき」・余白なし・100%。",false,true);
   window.print();
+});
+document.querySelectorAll(".sample-print-btn").forEach(function(b){
+  b.addEventListener("click",function(){
+    printSampleOnce=true;
+    buildSamplePrintSheet();
+    showSampleMsg("見本1件（山田 太郎様）の印刷画面を開きます。〒枠は出ていません。読み込んだ宛先・チェック・差出人はそのまま残っています。用紙「はがき」・余白なし・100%。",false,true);
+    window.print();
+  });
+});
+
+/* ---------- アプリ内の印刷プレビュー（外枠・〒枠ガイド付き） ----------
+   ブラウザ標準の印刷プレビューは実際に印刷される内容そのものなので、
+   そこにだけ枠を出して紙には出さないことはできない。代わりにアプリ内に
+   プレビューを用意し、チェックした宛先のはがき面をページごとに並べて、
+   はがき外枠（青・印刷範囲）と宛先郵便番号の赤枠、差出人郵便番号の
+   点線赤枠をガイドとして重ねる。外枠は .hagaki::after（CSS）で
+   はがきの縁ぴったりに描くため、ピンチ拡大でも縁と一致する。
+   枠は画面表示だけ: このプレビューは .wrap の中にあるため @media print
+   では丸ごと隠れて紙に出ず、直接印刷のシートは枠線を透明にし（印刷CSS）、
+   PDFは pdfOps が郵便番号の数字だけを描く（枠は描かない）。
+   見本表示中でも、対象は読み込んだ宛先（実データ）のままで、
+   state.recipients / state.sender は一切触らない */
+function renderPrintPreview(){
+  var panel=document.getElementById("printPreview");
+  if(!panel) return;
+  panel.hidden=!printPreviewOpen;
+  document.body.classList.toggle("print-preview-open",printPreviewOpen);
+  document.getElementById("printPreviewBtn")
+    .setAttribute("aria-expanded",printPreviewOpen?"true":"false");
+  if(!printPreviewOpen) return;
+  var targets=state.recipients.filter(function(r){return r.checked;});
+  document.getElementById("printPreviewCount").textContent="☑ "+targets.length+"件";
+  document.getElementById("printPreviewSampleNote").hidden=!samplePreview;
+  var pages=document.getElementById("printPreviewPages");
+  if(!targets.length){
+    pages.innerHTML='<div class="empty">印刷対象にチェックが付いた宛先がありません。<br>宛先一覧でチェックを付けると、ここにページごとに表示されます。</div>';
+    return;
+  }
+  /* forPrint=true で描くので、未入力の薄文字や「（名前なし）」の赤字は
+     出ず、実際に刷られる内容そのままに、画面だけの外枠・〒枠が重なる。
+     はがきは全体が見える大きさの .pp-viewport に入れ、その中だけ
+     ピンチ拡大縮小・ドラッグ移動できる（拡大状態はページ番号ごとに
+     保持し、再描画しても戻らない） */
+  pages.innerHTML=targets.map(function(r,i){
+    var name=String(r.name||"").trim()
+      ? r.name+" "+(r.keisho||"") : "（名前なし）";
+    var z=ppZoomState(i);
+    return '<figure class="pp-page"><figcaption class="pp-label">'+
+      (i+1)+'ページ目　'+esc(name)+'</figcaption>'+
+      '<div class="pp-viewport'+(z.s>1.01?" zoomed":"")+'" data-pp-index="'+i+
+      '" tabindex="0" role="img" aria-label="'+esc(name)+
+      'のはがき印刷プレビュー。2本指のピンチで拡大縮小、ダブルタップで全体表示に戻ります">'+
+      '<div class="pp-zoom" style="transform:'+ppTransform(z)+'">'+
+      '<div class="hagaki">'+hagakiHTML(r,true)+'</div></div></div>'+
+      '<div class="pp-controls">'+
+      '<button type="button" class="btn plain small" data-pp-reset="'+i+
+      '">全体に戻す</button>'+
+      '<span class="pp-hint">ピンチで拡大縮小／拡大中はドラッグで移動</span>'+
+      '</div></figure>';
+  }).join("");
+}
+
+/* ---------- 印刷プレビューのピンチ拡大縮小・ドラッグ移動 ----------
+   ページ全体のスクロールやボタン操作を邪魔しない形にする:
+   - 拡大していないときの1本指の縦スワイプはページのスクロールのまま
+     （touch-action:pan-y ＋ 1本指では preventDefault しない）
+   - 2本指のピンチと、拡大中の1本指ドラッグだけを受け取る
+   - ダブルタップ（拡大中は全体表示へ、全体表示中はその場所を拡大）と
+     「全体に戻す」ボタン、キーボードの + / - / 0 でも戻せる
+   拡大は .pp-zoom の transform だけで、はがきの配置計算（cqw）には
+   触らないので、見本・印刷・PDFの位置は変わらない */
+var ppZoom={}; /* ページ番号 -> {s:倍率, tx, ty}（tx,ty は px） */
+function ppZoomState(i){
+  if(!ppZoom[i]) ppZoom[i]={s:1,tx:0,ty:0};
+  return ppZoom[i];
+}
+function ppTransform(z){
+  return "translate("+z.tx+"px,"+z.ty+"px) scale("+z.s+")";
+}
+function ppViewportOf(el){
+  return el && el.closest ? el.closest(".pp-viewport") : null;
+}
+function ppClamp(vp,z){
+  z.s=Math.max(1,Math.min(4,z.s));
+  if(z.s<=1.01){ z.s=1; z.tx=0; z.ty=0; return z; }
+  var w=vp.clientWidth, h=vp.clientHeight;
+  z.tx=Math.max(w-w*z.s,Math.min(0,z.tx));
+  z.ty=Math.max(h-h*z.s,Math.min(0,z.ty));
+  return z;
+}
+function ppApply(vp,animate){
+  var i=Number(vp.getAttribute("data-pp-index"));
+  var z=ppClamp(vp,ppZoomState(i));
+  var inner=vp.querySelector(".pp-zoom");
+  if(!inner) return;
+  if(animate){
+    inner.classList.add("anim");
+    setTimeout(function(){inner.classList.remove("anim");},240);
+  }
+  inner.style.transform=ppTransform(z);
+  vp.classList.toggle("zoomed",z.s>1.01);
+}
+function ppReset(vp){
+  var i=Number(vp.getAttribute("data-pp-index"));
+  ppZoom[i]={s:1,tx:0,ty:0};
+  ppApply(vp,true);
+}
+function ppToggleAt(vp,x,y){
+  var i=Number(vp.getAttribute("data-pp-index"));
+  var z=ppZoomState(i);
+  if(z.s>1.01){ ppReset(vp); return; }
+  var rect=vp.getBoundingClientRect();
+  var px=x-rect.left, py=y-rect.top;
+  z.s=2.2; z.tx=px-px*z.s; z.ty=py-py*z.s;
+  ppApply(vp,true);
+}
+(function(){
+  var pages=document.getElementById("printPreviewPages");
+  if(!pages) return;
+  var gesture=null;   /* 進行中のピンチ／ドラッグ */
+  var lastTap={t:0,x:0,y:0,index:-1};
+  function touchMid(t1,t2){
+    return {x:(t1.clientX+t2.clientX)/2,y:(t1.clientY+t2.clientY)/2,
+      d:Math.hypot(t1.clientX-t2.clientX,t1.clientY-t2.clientY)};
+  }
+  pages.addEventListener("touchstart",function(e){
+    var vp=ppViewportOf(e.target);
+    if(!vp) return;
+    var i=Number(vp.getAttribute("data-pp-index"));
+    var z=ppZoomState(i);
+    if(e.touches.length===2){
+      /* 2本指はピンチとして受け取り、ページ全体の拡大はさせない */
+      e.preventDefault();
+      var m=touchMid(e.touches[0],e.touches[1]);
+      var rect=vp.getBoundingClientRect();
+      gesture={vp:vp,index:i,mode:"pinch",startD:Math.max(1,m.d),
+        startS:z.s,startTx:z.tx,startTy:z.ty,
+        midX:m.x-rect.left,midY:m.y-rect.top,moved:true};
+    }else if(e.touches.length===1){
+      gesture={vp:vp,index:i,mode:"drag",
+        startX:e.touches[0].clientX,startY:e.touches[0].clientY,
+        startTx:z.tx,startTy:z.ty,startT:Date.now(),moved:false,
+        zoomed:z.s>1.01};
+      /* 拡大中のドラッグだけ受け取る。全体表示中はスクロールに任せる */
+      if(z.s>1.01) e.preventDefault();
+    }
+  },{passive:false});
+  pages.addEventListener("touchmove",function(e){
+    if(!gesture) return;
+    var vp=gesture.vp, z=ppZoomState(gesture.index);
+    if(gesture.mode==="pinch" && e.touches.length>=2){
+      e.preventDefault();
+      var m=touchMid(e.touches[0],e.touches[1]);
+      var rect=vp.getBoundingClientRect();
+      var ns=Math.max(1,Math.min(4,gesture.startS*m.d/gesture.startD));
+      /* 開始時の2本指の中心にあった場所が、移動後の中心に来るようにする */
+      var cx=(gesture.midX-gesture.startTx)/gesture.startS;
+      var cy=(gesture.midY-gesture.startTy)/gesture.startS;
+      z.s=ns;
+      z.tx=(m.x-rect.left)-cx*ns;
+      z.ty=(m.y-rect.top)-cy*ns;
+      ppApply(vp,false);
+    }else if(gesture.mode==="drag" && e.touches.length===1){
+      var dx=e.touches[0].clientX-gesture.startX;
+      var dy=e.touches[0].clientY-gesture.startY;
+      if(Math.hypot(dx,dy)>8) gesture.moved=true;
+      if(gesture.zoomed){
+        e.preventDefault();
+        z.tx=gesture.startTx+dx;
+        z.ty=gesture.startTy+dy;
+        ppApply(vp,false);
+      }
+    }
+  },{passive:false});
+  function endTouch(e){
+    if(!gesture) return;
+    /* ピンチから1本指に戻ったときは、その指でドラッグを続けられるようにする */
+    if(gesture.mode==="pinch" && e.touches.length===1){
+      var z=ppZoomState(gesture.index);
+      gesture={vp:gesture.vp,index:gesture.index,mode:"drag",
+        startX:e.touches[0].clientX,startY:e.touches[0].clientY,
+        startTx:z.tx,startTy:z.ty,startT:Date.now(),moved:true,
+        zoomed:z.s>1.01};
+      return;
+    }
+    if(e.touches.length>0) return;
+    var g=gesture; gesture=null;
+    /* ダブルタップ: 拡大中は全体表示へ、全体表示中はその場所を拡大 */
+    if(g.mode==="drag" && !g.moved && Date.now()-g.startT<350){
+      var now=Date.now();
+      if(lastTap.index===g.index && now-lastTap.t<350 &&
+         Math.hypot(g.startX-lastTap.x,g.startY-lastTap.y)<40){
+        lastTap={t:0,x:0,y:0,index:-1};
+        e.preventDefault();
+        ppToggleAt(g.vp,g.startX,g.startY);
+      }else{
+        lastTap={t:now,x:g.startX,y:g.startY,index:g.index};
+      }
+    }
+  }
+  pages.addEventListener("touchend",endTouch,{passive:false});
+  pages.addEventListener("touchcancel",function(){gesture=null;});
+  /* Safariのページ全体ピンチ拡大がプレビュー上で始まらないようにする */
+  ["gesturestart","gesturechange"].forEach(function(type){
+    pages.addEventListener(type,function(e){
+      if(ppViewportOf(e.target)) e.preventDefault();
+    },{passive:false});
+  });
+  /* マウス: 拡大中のドラッグ移動とダブルクリック */
+  var mouseDrag=null;
+  pages.addEventListener("pointerdown",function(e){
+    if(e.pointerType==="touch") return; /* タッチは上の処理に任せる */
+    var vp=ppViewportOf(e.target);
+    if(!vp) return;
+    var i=Number(vp.getAttribute("data-pp-index"));
+    var z=ppZoomState(i);
+    if(z.s<=1.01) return;
+    mouseDrag={vp:vp,index:i,startX:e.clientX,startY:e.clientY,
+      startTx:z.tx,startTy:z.ty};
+    vp.classList.add("dragging");
+    e.preventDefault();
+  });
+  pages.addEventListener("pointermove",function(e){
+    if(!mouseDrag || e.pointerType==="touch") return;
+    var z=ppZoomState(mouseDrag.index);
+    z.tx=mouseDrag.startTx+(e.clientX-mouseDrag.startX);
+    z.ty=mouseDrag.startTy+(e.clientY-mouseDrag.startY);
+    ppApply(mouseDrag.vp,false);
+  });
+  ["pointerup","pointercancel"].forEach(function(type){
+    pages.addEventListener(type,function(){
+      if(mouseDrag) mouseDrag.vp.classList.remove("dragging");
+      mouseDrag=null;
+    });
+  });
+  pages.addEventListener("dblclick",function(e){
+    var vp=ppViewportOf(e.target);
+    if(!vp) return;
+    e.preventDefault();
+    ppToggleAt(vp,e.clientX,e.clientY);
+  });
+  /* Ctrl／⌘＋ホイールはページ拡大ではなくプレビューの拡大にする */
+  pages.addEventListener("wheel",function(e){
+    if(!e.ctrlKey && !e.metaKey) return;
+    var vp=ppViewportOf(e.target);
+    if(!vp) return;
+    e.preventDefault();
+    var i=Number(vp.getAttribute("data-pp-index"));
+    var z=ppZoomState(i);
+    var rect=vp.getBoundingClientRect();
+    var px=e.clientX-rect.left, py=e.clientY-rect.top;
+    var cx=(px-z.tx)/z.s, cy=(py-z.ty)/z.s;
+    z.s=Math.max(1,Math.min(4,z.s*(e.deltaY<0?1.12:1/1.12)));
+    z.tx=px-cx*z.s; z.ty=py-cy*z.s;
+    ppApply(vp,false);
+  },{passive:false});
+  /* 「全体に戻す」ボタンとキーボード（+ / - / 0） */
+  pages.addEventListener("click",function(e){
+    var btn=e.target.closest ? e.target.closest("[data-pp-reset]") : null;
+    if(!btn) return;
+    var fig=btn.closest(".pp-page");
+    var vp=fig ? fig.querySelector(".pp-viewport") : null;
+    if(vp) ppReset(vp);
+  });
+  pages.addEventListener("keydown",function(e){
+    var vp=ppViewportOf(e.target);
+    if(!vp) return;
+    var i=Number(vp.getAttribute("data-pp-index"));
+    var z=ppZoomState(i);
+    var rect=vp.getBoundingClientRect();
+    if(e.key==="0"){ e.preventDefault(); ppReset(vp); }
+    else if(e.key==="+"||e.key==="="||e.key==="-"){
+      e.preventDefault();
+      var px=rect.width/2, py=rect.height/2;
+      var cx=(px-z.tx)/z.s, cy=(py-z.ty)/z.s;
+      z.s=Math.max(1,Math.min(4,z.s*(e.key==="-"?1/1.25:1.25)));
+      z.tx=px-cx*z.s; z.ty=py-cy*z.s;
+      ppApply(vp,true);
+    }
+  });
+})();
+document.getElementById("printPreviewBtn").addEventListener("click",function(){
+  printPreviewOpen=!printPreviewOpen;
+  renderPrintPreview();
+  if(printPreviewOpen) scrollToId("printPreview");
+});
+document.getElementById("printPreviewCloseBtn").addEventListener("click",function(){
+  printPreviewOpen=false;
+  renderPrintPreview();
+  document.getElementById("printPreviewBtn").focus();
 });
 
 /* ---------- タブ（2 差出人／3 宛先一覧／＋ 新規で追記）と移動ボタン ---------- */
